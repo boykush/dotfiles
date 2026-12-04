@@ -13,5 +13,5 @@ dependencies:
     # 使うのはこのマシンだけなので、plugin にも tag にもせず path で引く。
     - ~/dotfiles/.apm/skills/doc-refactor
     # 外から来る plugin はここだけで宣言する。
-    - anthropics/claude-plugins-official/plugins/skill-creator#e599fbcef8b361848e833ec5e3f5de10f450dac7
+    - anthropics/claude-plugins-official/plugins/skill-creator#48f690aaa6388514b36f28fd241e12d7b13f33c9
   mcp: []
