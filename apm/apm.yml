@@ -12,6 +12,7 @@ dependencies:
     - boykush/wiki/plugins/wiki-remote-mcp#29d89d60302247578487059899805a7da39a72b2 # wiki-remote-mcp--v0.1.0
     # 使うのはこのマシンだけなので、plugin にも tag にもせず path で引く。
     - ~/dotfiles/.apm/skills/doc-refactor
+    - ~/dotfiles/.apm/skills/essential-thinking
     # 外から来る plugin はここだけで宣言する。
     - anthropics/claude-plugins-official/plugins/skill-creator#0222014ee4c005916dd3662a736fa3d0409b89ab
   mcp: []
