@@ -32,3 +32,16 @@ spec:
   lifecycle: production
   owner: user:boykush
   system: agent-config
+---
+apiVersion: backstage.io/v1alpha1
+kind: AiResource
+metadata:
+  name: essential-thinking
+  description: 最も大きく効く少数を選び、残りを意図して捨てる判断の手順（エッセンシャル思考）
+  annotations:
+    backstage.io/source-location: url:https://github.com/boykush/dotfiles/tree/main/.apm/skills/essential-thinking/
+spec:
+  type: skill
+  lifecycle: production
+  owner: user:boykush
+  system: agent-config
