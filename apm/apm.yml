@@ -14,5 +14,5 @@ dependencies:
     - ~/dotfiles/.apm/skills/doc-refactor
     - ~/dotfiles/.apm/skills/essential-thinking
     # 外から来る plugin はここだけで宣言する。
-    - anthropics/claude-plugins-official/plugins/skill-creator#4e594c24ccc40b701c7e2966896132f353cb8503
+    - anthropics/claude-plugins-official/plugins/skill-creator#c976f697a0dd0ea98e9836908c6954f490674239
   mcp: []
