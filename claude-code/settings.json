@@ -16,6 +16,5 @@
   "language": "japanese",
   "autoMemoryEnabled": false,
   "skipWorkflowUsageWarning": true,
-  "enableRemoteControl": true,
   "agentPushNotifEnabled": true
 }
