@@ -122,6 +122,16 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 `min_version` の bump（renovate が `bin/mise` 埋込版と lockstep で追従）を bootstrap 自身の pull で取り込んだ回は、config 再読込時の min_version チェックで一度停止するが、次回は pull 済みの新 `bin/mise` が新しい mise を self-install して通る（自己修復）。
 
+## Chrome の Spaces パネル
+
+`chrome/spaces` は、ブックマークバーのフォルダを Arc の Space のように切り替える自作の拡張機能。ストアには公開していないので、プロファイルごとに1回、手で読み込む。
+
+1. `chrome://extensions` で「デベロッパー モード」をオンにする
+2. 「パッケージ化されていない拡張機能を読み込む」で `~/dotfiles/chrome/spaces` を選ぶ
+3. `chrome://settings/appearance` でサイドパネルを左にし、ブックマークバーを隠し、縦タブをたたむ
+
+フォルダ1つが Space 1つになる。中の `Favorites` は上のアイコン列に、`Pinned` は一覧に出るので、ピンの追加や並べ替えはブックマークの編集で行う。パネルはページ上の最初の操作で開く（`Control+S` でも開く）。更新を取り込んだら、`chrome://extensions` で拡張機能を再読み込みする。
+
 ## macOS 標準のキーボード・日本語入力設定
 
 日本語のライブ変換は `mise/config.toml` の `[bootstrap.macos.defaults]` で管理する。

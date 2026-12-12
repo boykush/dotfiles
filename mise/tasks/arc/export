@@ -1,0 +1,99 @@
+#!/usr/bin/python3
+#MISE description="Export this machine's Arc Spaces as one bookmark file each (default: ~/Documents/arc-export)"
+import json
+import os
+import re
+import shutil
+import sys
+from html import escape
+from pathlib import Path
+
+ARC = Path.home() / "Library/Application Support/Arc"
+
+
+def profile_dir(profile):
+    return "Default" if profile.get("default") else profile["custom"]["_0"]["directoryBasename"]
+
+
+def pairs(values):
+    return zip(values[::2], values[1::2])
+
+
+def render(items, container):
+    """コンテナ配下をブックマーク HTML にし、(タブ数, HTML) を返す。"""
+    count, out = 0, []
+    for child in items.get(container, {}).get("childrenIds", []):
+        item = items.get(child)
+        if not item:
+            continue
+        tab = item["data"].get("tab")
+        if tab:
+            url = tab["savedURL"]
+            title = item.get("title") or tab.get("savedTitle") or url
+            out.append(f'<DT><A HREF="{escape(url)}">{escape(title)}</A>')
+            count += 1
+        else:
+            n, html = render(items, child)
+            out.append(folder(item.get("title") or "Folder", html))
+            count += n
+    return count, "\n".join(out)
+
+
+def folder(title, html):
+    return f"<DT><H3>{escape(title)}</H3>\n<DL><p>\n{html}\n</DL><p>"
+
+
+def main():
+    if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
+        sys.exit("Usage: arc:export [OUTPUT_DIR]")
+    source = ARC / "StorableSidebar.json"
+    if not source.exists():
+        sys.exit(f"Arc data not found: {source}")
+    out = Path(sys.argv[1] if len(sys.argv) == 2 else "~/Documents/arc-export").expanduser()
+    if out.exists() and any(out.iterdir()):
+        sys.exit(f"Output directory is not empty: {out}")
+
+    data = json.loads(source.read_text(encoding="utf-8"))
+    sidebar = next(c for c in data["sidebar"]["containers"] if "items" in c)
+    items = {i["id"]: i for i in sidebar["items"] if isinstance(i, dict)}
+    accounts = json.loads((ARC / "User Data/Local State").read_text(encoding="utf-8"))["profile"]["info_cache"]
+
+    # お気に入りは Arc のプロファイル単位なので、同じプロファイルの Space すべてに入れる。
+    favorites = {profile_dir(p): c for p, c in pairs(sidebar["topAppsContainerIDs"])}
+    exports = []
+    for space in sidebar["spaces"]:
+        if isinstance(space, dict):
+            # 並びは ["pinned", ID, "unpinned", ID] で、順序は Space によって入れ替わる。
+            pinned = dict(pairs(space["containerIDs"])).get("pinned")
+            profile = profile_dir(space["profile"])
+            exports.append((space["title"], profile, [("Favorites", favorites.get(profile)), ("Pinned", pinned)]))
+    used = {profile for _, profile, _ in exports}
+    for profile, container in favorites.items():
+        if profile not in used:
+            exports.append((f"no-space-{profile}", profile, [("Favorites", container)]))
+
+    # 私的な URL を含むため、本人だけが読める権限で書く。
+    os.umask(0o077)
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, out / "StorableSidebar.json")
+    for title, profile, entries in exports:
+        rendered = [(name, *render(items, container)) for name, container in entries]
+        rendered = [r for r in rendered if r[1]]
+        if not rendered:
+            continue
+        number = len(list(out.glob("*.html"))) + 1
+        slug = re.sub(r"[^\w-]+", "-", title)
+        path = out / f"{number:02}-{slug}.html"
+        body = "\n".join(folder(name, html) for name, _, html in rendered)
+        path.write_text(
+            "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n"
+            '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n'
+            f"<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n{folder(title, body)}\n</DL><p>\n",
+            encoding="utf-8",
+        )
+        summary = ", ".join(f"{name} {count}" for name, count, _ in rendered)
+        print(f"{path.name}  [{accounts.get(profile, {}).get('name', profile)}]  {summary}")
+    print(f"Wrote to {out}")
+
+
+main()

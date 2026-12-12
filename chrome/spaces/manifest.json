@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Spaces",
+  "version": "0.2",
+  "description": "ブックマークバーのフォルダを Arc の Space のように切り替えるサイドパネル",
+  "permissions": ["bookmarks", "favicon", "sidePanel", "storage", "tabs"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["gesture.js"] }],
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "Spaces" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+S", "mac": "MacCtrl+S" } }
+  }
+}
