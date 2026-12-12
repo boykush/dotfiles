@@ -55,15 +55,17 @@ function row(title, url, tab, { onOpen, onClose }) {
   label.textContent = title;
   el.append(icon, label);
   el.onclick = onOpen;
-  el.onkeydown = (event) => event.key === "Enter" && onOpen();
-  if (tab) {
-    const close = document.createElement("button");
-    close.className = "close";
-    close.textContent = "×";
-    close.title = "タブを閉じる";
-    close.onclick = (event) => { event.stopPropagation(); onClose(); };
-    el.append(close);
-  }
+  el.onkeydown = (event) => event.key === "Enter" && event.target === el && onOpen();
+  // 閉じた後も場所を残す。消すと、続けて押したときに行を押したことになり、また開いてしまう。
+  const close = document.createElement("button");
+  close.className = "close";
+  close.textContent = "×";
+  close.disabled = !tab;
+  close.title = tab ? "タブを閉じる" : "";
+  const slot = document.createElement("span");
+  slot.onclick = (event) => { event.stopPropagation(); if (tab) onClose(); };
+  slot.append(close);
+  el.append(slot);
   return el;
 }
 
@@ -89,13 +91,21 @@ function heading(text) {
   return el;
 }
 
+const findPull = (url, tabs) => tabs.find((tab) => {
+  const current = tab.pendingUrl || tab.url || "";
+  return current.startsWith(url) && !/^\d/.test(current.slice(url.length));
+});
+
+// 表示が古いまま押されても2枚目を開かないよう、押した時点のタブを見る。
+async function openPull(url) {
+  const tab = findPull(url, await chrome.tabs.query({ windowId }));
+  await (tab ? chrome.tabs.update(tab.id, { active: true }) : chrome.tabs.create({ windowId, url }));
+}
+
 function pullRow({ url, title, ref }, tabs) {
-  const tab = tabs.find((t) => {
-    const current = t.pendingUrl || t.url || "";
-    return current.startsWith(url) && !/^\d/.test(current.slice(url.length));
-  });
+  const tab = findPull(url, tabs);
   const el = row(title, url, tab, {
-    onOpen: () => tab ? chrome.tabs.update(tab.id, { active: true }) : chrome.tabs.create({ windowId, url }),
+    onOpen: () => openPull(url),
     onClose: () => chrome.tabs.remove(tab.id),
   });
   const meta = document.createElement("span");
@@ -224,5 +234,6 @@ const refresh = () => { clearTimeout(queued); queued = setTimeout(render, 50); }
 for (const event of [chrome.tabs.onRemoved, chrome.tabs.onActivated, chrome.tabs.onAttached, chrome.tabs.onDetached,
   chrome.bookmarks.onCreated, chrome.bookmarks.onRemoved, chrome.bookmarks.onChanged,
   chrome.bookmarks.onMoved, chrome.storage.session.onChanged, chrome.storage.local.onChanged]) event.addListener(refresh);
+chrome.tabs.onUpdated.addListener((id, { url }) => url && refresh());
 render();
 refreshPulls(MINUTE);
