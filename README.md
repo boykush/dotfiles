@@ -152,34 +152,28 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ## macOS 標準のキーボード・日本語入力設定
 
-日本語のライブ変換は `mise/config.toml` の `[bootstrap.macos.defaults]` で管理する。
+日本語のライブ変換と、入力ソース切り替え・Spotlight のショートカットは、`mise/config.toml` の macOS の defaults で管理する。
 通常の bootstrap に含まれ、設定だけを適用する場合は次を使う。
 
 ```bash
-./bin/mise bootstrap macos defaults apply
+./bin/mise bootstrap --only macos-defaults
 ```
 
-入力ソース切り替え・Spotlight のショートカット・外付けキーボードは、macOS 標準コマンドを使う任意のタスクで適用する。
+`./bin/mise bootstrap macos defaults apply` は hook を実行しないので、ショートカットがログアウトするまで効かないことがある。
 
-```bash
-./bin/mise run macos:input-source --dry-run
-./bin/mise run macos:spotlight --dry-run
-./bin/mise run macos:keyboard --dry-run
-# 表示した対象と内容を確認して適用
-./bin/mise run macos:input-source
-./bin/mise run macos:spotlight
-./bin/mise run macos:keyboard
-```
+Spotlight のショートカットは1つしか持てないため、Control + Return に割り当てると ⌘Space では開かなくなる。同じキーを使うランチャー（Alfred など）とは併用できない。
 
-`macos:spotlight` は Control + Return を「Spotlight 検索を表示」に割り当てる。
-Spotlight のショートカットは1つしか持てないため、⌘Space では開かなくなる。他のショートカットは維持する。
-適用時にショートカット設定を読み直すので、ログアウトは不要。
-
-`macos:input-source` は Control + Space を「前の入力ソース」に割り当てる。
-他のショートカットは維持する。英語（ABC 等）と日本語をシステム設定で追加しておき、
-適用後はログアウト・ログインして反映する。入力ソースが3つ以上あれば英日専用の切り替えにはならない。
+Control + Space は「前の入力ソース」なので、英語（ABC 等）と日本語をシステム設定で追加しておく。入力ソースが3つ以上あれば英日専用の切り替えにはならない。
 ライブ変換を無効にすると、入力したひらがなを Space で変換する従来方式になる。
 入力ソースの追加や辞書・学習データの移植は行わない。
+
+外付けキーボードは、macOS 標準コマンドを使うタスクで適用する。
+
+```bash
+./bin/mise run macos:keyboard --dry-run
+# 表示した対象と内容を確認して適用
+./bin/mise run macos:keyboard
+```
 
 `macos:keyboard` は2段階で適用する。
 

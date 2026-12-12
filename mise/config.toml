@@ -103,6 +103,26 @@ autohide = true
 [bootstrap.macos.defaults."com.apple.inputmethod.Kotoeri"]
 JIMPrefLiveConversionKey = false
 
+# キーボードショートカット。parameters は [文字, キーコード, 修飾キー]（65535 は文字なし、262144 は Control）。
+# 1つの辞書に全部入っているので、path でこの番号だけを持ち、ほかのショートカットは触らない。
+# Control + Return で Spotlight 検索を表示
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["64"]
+value = { enabled = true, value = { type = "standard", parameters = [65535, 36, 262144] } }
+
+# Control + Space で前の入力ソースを選択
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["60"]
+value = { enabled = true, value = { type = "standard", parameters = [32, 49, 262144] } }
+
+# ショートカットは書いただけでは効かないので、ログアウトせずに読み直させる。
+[bootstrap.hooks]
+post-defaults = "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u"
+
 # hidutil の割り当ては再起動で消えるので、ログインのたびに入れ直す。
 [bootstrap.macos.launchd.agents.macos-keyboard]
 program = "~/dotfiles/bin/mise"
