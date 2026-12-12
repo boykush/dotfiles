@@ -55,7 +55,7 @@ NPM_CONFIG_REGISTRY = "https://npm.flatt.tech/"
 "aqua:sxyazi/yazi" = "26.9.1"
 "aqua:anthropics/claude-code" = "2.1.340"
 # aqua registry に無いので github backend。mise が release の artifact attestation と
-# SLSA provenance を検証して入れる。MCP サーバーの宣言を各クライアントへ展開する役。
+# SLSA provenance を検証して入れる。apm/ の生成物（skill と MCP サーバーの定義）を作る役。
 "github:microsoft/apm" = "0.40.0"
 "aqua:tmux/tmux-builds" = "3.8"
 
@@ -202,17 +202,22 @@ eval "$(mise activate zsh)"''' }
 "~/.claude/statusline.sh" = "~/dotfiles/claude-code/statusline.sh"
 # エージェント共通の個人ルール。実体は agents/AGENTS.md の1本で、Claude Code が読む
 # ~/.claude/CLAUDE.md と Codex が読む ~/.codex/AGENTS.md の両方から同じファイルを指す
-# （Claude Code は AGENTS.md を読まないため、名前を変えて2箇所に張る必要がある）。
+# （Claude Code が AGENTS.md を読むのは project だけなので、名前を変えて2箇所に張る）。
 "~/.claude/CLAUDE.md" = "~/dotfiles/agents/AGENTS.md"
 "~/.codex/AGENTS.md"  = "~/dotfiles/agents/AGENTS.md"
-# MCP サーバーの宣言（apm の user scope manifest）。~/.apm 自体を張らないのは、apm が
-# lifecycle lock を symlink 配下に置くことを拒否して起動しなくなるため。manifest だけなら
-# symlink でも読み書きされる。展開先の ~/.claude.json と ~/.codex/config.toml は
-# アプリ状態なので管理せず、`mise run apm:apply` が apm に書かせる。
-"~/.apm/apm.yml" = "~/dotfiles/apm/apm.yml"
-# ~/.codex/config.toml はここで管理しない。Codex 自身が同じファイルを読み書きして再整形するため、
-# block-edit だとアプリの追記がマーカー内側に入り込んで次の apply で消え、`codex mcp add` は
-# マーカー行ごと落として重複定義を作る（どちらも再現確認済み）。戻すなら block-edit 以外の手段で。
+# skill は directory ごと張る。SKILL.md だけの symlink を Codex は読まない。
+# 自前のものは実体を、外から来るものは apm が apm/ に書き出した生成物を指す。
+"~/.claude/skills/doc-refactor" = "~/dotfiles/.apm/skills/doc-refactor"
+"~/.agents/skills/doc-refactor" = "~/dotfiles/.apm/skills/doc-refactor"
+"~/.claude/skills/essential-thinking" = "~/dotfiles/.apm/skills/essential-thinking"
+"~/.agents/skills/essential-thinking" = "~/dotfiles/.apm/skills/essential-thinking"
+"~/.claude/skills/bookmark" = "~/dotfiles/apm/.claude/skills/bookmark"
+"~/.agents/skills/bookmark" = "~/dotfiles/apm/.agents/skills/bookmark"
+# MCP サーバーも apm の生成物を指す。どちらもアプリ自身が読み書きするファイルなので、symlink や
+# block-edit にせず merge で宣言したキーだけを持つ（block-edit は Codex の再整形で壊れる）。
+# merge は消えたキーを消さないので、サーバーを減らすときは各マシンで `mcp remove` する。
+"~/.claude.json/mcp" = { source = "~/dotfiles/apm/.mcp.json", merge = true, format = "json" }
+"~/.codex/config.toml/mcp" = { source = "~/dotfiles/apm/.codex/config.toml", merge = true, format = "toml" }
 # [bootstrap.macos.launchd.agents] へ移す前の plist を消す。全マシンに行き渡ったら、この3行も消す。
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard.plist" = { mode = "absent" }
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard-attach.plist" = { mode = "absent" }

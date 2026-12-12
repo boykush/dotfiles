@@ -1,18 +1,13 @@
 name: dotfiles
 version: 0.1.0
-description: MCP servers and plugins deployed to this machine's user scope
+description: MCP servers and skills linked into this machine's user scope
 author: boykush
-# 自動検出に任せず名指しする。検出は ~/.codex や ~/.claude.json の有無を見るので、
-# 新環境の初回適用で Codex だけ落ちるような差が出る。
+# 自動検出に任せず名指しする。検出は .claude や .codex の有無を見るので、
+# 生成物の無い状態から作り直すと片方だけ落ちる。
 targets:
   - claude
   - codex
 dependencies:
   apm:
     - boykush/wiki/plugins/wiki-remote#b796391ea1a15fc260315699e9aca09022c1a469 # wiki-remote--v0.2.0
-    # 使うのはこのマシンだけなので、plugin にも tag にもせず path で引く。
-    - ~/dotfiles/.apm/skills/doc-refactor
-    - ~/dotfiles/.apm/skills/essential-thinking
-    # 外から来る plugin はここだけで宣言する。
-    - anthropics/claude-plugins-official/plugins/skill-creator#c976f697a0dd0ea98e9836908c6954f490674239
   mcp: []
