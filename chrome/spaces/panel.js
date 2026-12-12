@@ -19,6 +19,14 @@ async function load() {
   return { spaces, space, tabs, pins: state.pins };
 }
 
+// 絵文字は複数のコードポイントでできていることがあるので、見た目の1文字で区切る。
+function splitTitle(title) {
+  const [first] = new Intl.Segmenter().segment(title.trim());
+  const icon = first?.segment ?? "?";
+  const name = /^\p{RGI_Emoji}$|\p{Extended_Pictographic}/v.test(icon) ? title.trim().slice(icon.length).trim() : title;
+  return { icon, name: name || title };
+}
+
 function findFolder(node, title) {
   for (const child of node.children ?? []) {
     if (!child.children) continue;
@@ -68,11 +76,16 @@ async function render() {
   const { spaces, space, tabs, pins } = await load();
   $("spaces").replaceChildren(...spaces.map((s) => {
     const button = document.createElement("button");
-    button.textContent = s.title;
+    const { icon, name } = splitTitle(s.title);
+    button.textContent = icon;
+    button.title = name;
+    button.setAttribute("aria-label", name);
     button.setAttribute("aria-pressed", s.id === space?.id);
     button.onclick = () => chrome.storage.session.set({ [currentKey]: s.id });
     return button;
   }));
+  $("spaces").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  $("current").textContent = space ? splitTitle(space.title).name : "";
   if (!space) return;
   document.documentElement.style.setProperty("--hue", HUES[spaces.indexOf(space) % HUES.length]);
 
