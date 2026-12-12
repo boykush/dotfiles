@@ -103,11 +103,16 @@ autohide = true
 [bootstrap.macos.defaults."com.apple.inputmethod.Kotoeri"]
 JIMPrefLiveConversionKey = false
 
-# main の変更を自動で取り込む。間隔は、マージしてから待てる長さと通信の少なさの折り合い。
+# main の変更を自動で取り込む。毎回適用し、アプリ側で変えた宣言済みの設定も戻すので、間隔は短くしすぎない。
+# packages は起動中のアプリを差し替えうるので外す。LaunchAgent は自分自身を止めうるので外す。
+# 手で直す機会が無いので、宣言とぶつかる既存ファイルは --force-dotfiles で置き換える。
 [bootstrap.macos.launchd.agents.dotfiles-sync]
-program = "~/dotfiles/macos/bin/dotfiles-sync"
+program = "~/dotfiles/bin/mise"
+args = ["bootstrap", "--yes", "--force-dotfiles", "--only", "repos,dotfiles,macos-defaults,tools"]
+# 応答できない認証の問い合わせや接続待ちで止まり続けないようにする。
+environment = { GIT_SSH_COMMAND = "ssh -o BatchMode=yes -o ConnectTimeout=10" }
 run_at_load = true
-start_interval = 900
+start_interval = 3600
 process_type = "Background"
 stdout_path = "~/Library/Logs/dotfiles-sync.log"
 stderr_path = "~/Library/Logs/dotfiles-sync.log"
