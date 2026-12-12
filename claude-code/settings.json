@@ -10,12 +10,14 @@
     "scraps"
   ],
   "hooks": {
-    "WorktreeCreate": [
+    "SessionStart": [
       {
+        "matcher": "startup",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/worktree-create.sh"
+            "command": "~/.claude/session-sync.sh",
+            "timeout": 20
           }
         ]
       }
