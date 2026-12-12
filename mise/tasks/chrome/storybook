@@ -1,0 +1,9 @@
+#!/bin/bash
+#MISE description="Show the Spaces panel and its components in Storybook (http://localhost:6006)"
+#MISE tools={node="26"}
+set -euo pipefail
+# ~/.config/mise/tasks はリンクなので、実体の場所からリポジトリを辿る。
+cd -P "$(dirname "$0")"
+cd ../../../chrome
+[[ node_modules/.package-lock.json -nt package-lock.json ]] || npm ci
+exec npm run storybook -- "$@"

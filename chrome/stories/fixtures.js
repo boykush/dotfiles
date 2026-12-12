@@ -1,0 +1,44 @@
+const page = (id, title, url) => ({ id, title, url });
+const folder = (id, title, ...children) => ({ id, title, children });
+const pull = (repo, number, title) => ({ url: `https://github.com/example/${repo}/pull/${number}`, title, ref: `${repo}#${number}` });
+
+const favorites = folder("favorites", "Favorites",
+  page("gmail", "Gmail", "https://mail.google.com/"),
+  page("calendar", "Google カレンダー", "https://calendar.google.com/"),
+  page("discord", "Discord", "https://discord.com/"));
+
+const github = page("github", "GitHub", "https://github.com/");
+const notion = page("notion", "Notion – とても長い題名のページは、末尾が省略されて一行に収まる", "https://www.notion.so/");
+const figma = page("figma", "Figma", "https://www.figma.com/");
+
+const space = (id, title, ...pinned) => folder(id, title, favorites, folder("pinned", "Pinned", ...pinned));
+
+export const basic = {
+  spaces: [space("a", "🛠️ Engineering", github, notion, figma)],
+  // github は表示中、notion は開いている、figma は閉じている。
+  tabs: [{ id: 1, url: github.url, active: true }, { id: 2, url: notion.url }],
+  pins: { "1:github": 1, "1:notion": 2 },
+};
+
+export const folders = {
+  spaces: [space("a", "🛠️ Engineering", github,
+    folder("monitoring", "監視", page("datadog", "Datadog", "https://app.datadoghq.com/"), page("sentry", "Sentry", "https://sentry.io/")),
+    folder("specs", "仕様", notion, figma))],
+};
+
+export const pulls = {
+  ...basic,
+  pullSpaces: { a: true },
+  pulls: {
+    status: "ok",
+    review: [],
+    mine: [pull("dotfiles", 569, "パネルの操作で同じタブが増えないようにする"), pull("app", 12, "認証の期限切れを直す")],
+  },
+};
+
+export const stalePulls = { ...pulls, pulls: { ...pulls.pulls, status: "error" } };
+
+export const manySpaces = {
+  spaces: ["🛠️ Engineering", "🏠 私用", "👨‍👩‍👧 家族", "家計", "🇯🇵 旅行", "❤️ 趣味", "📚 読みもの", "🎮 ゲーム", "🎵 音楽", "☕ 休憩", "🌱 学習", "💰 投資"]
+    .map((title, index) => space(`s${index}`, title, github, notion, figma)),
+};
