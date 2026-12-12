@@ -9,7 +9,7 @@ targets:
   - codex
 dependencies:
   apm:
-    - boykush/wiki/plugins/wiki-remote-mcp#29d89d60302247578487059899805a7da39a72b2 # wiki-remote-mcp--v0.1.0
+    - boykush/wiki/plugins/wiki-remote#b796391ea1a15fc260315699e9aca09022c1a469 # wiki-remote--v0.2.0
     # 使うのはこのマシンだけなので、plugin にも tag にもせず path で引く。
     - ~/dotfiles/.apm/skills/doc-refactor
     - ~/dotfiles/.apm/skills/essential-thinking
