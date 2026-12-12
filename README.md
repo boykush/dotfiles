@@ -79,7 +79,7 @@ mise run apm:apply
 
 `~/.apm` 自体を symlink にすると apm が `Refusing symlinked lifecycle lock path` で起動を拒否するため、張るのは `~/.apm/apm.yml` だけ。
 
-依存は SHA で pin する。ref を省くと apm が `1 dependency unpinned` と警告し、`#main` では Renovate に上げる値が無い。main の HEAD への追従は [renovate-runner](https://github.com/boykush/renovate-runner) の `config.js` にあるグローバルな customManagerが digest 更新として運ぶ。digest だけの更新には日時が渡らず `minimumReleaseAge` は効かないので、公開直後の commit でも待たずにマージされる。PR がマージされても手元の展開は動かないので、`mise run apm:apply` を回して初めて新しい commit の定義になる。
+依存は SHA で pin する。ref を省くと apm が `1 dependency unpinned` と警告し、`#main` では Renovate に上げる値が無い。main の HEAD への追従は [renovate-runner](https://github.com/boykush/renovate-runner) の `config.js` にあるグローバルな customManager が digest 更新として運ぶ。digest だけの更新には日時が渡らないので、`minimumReleaseAge` は効かない。PR がマージされても手元の展開は動かないので、`mise run apm:apply` を回して初めて新しい commit の定義になる。
 
 ### project scope との関係
 
