@@ -147,7 +147,7 @@ LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的�
 
 パネルはページ上の最初の操作で開く（`Control+S` でも開く）。更新を取り込んだら、`chrome://extensions` で拡張機能を再読み込みする。
 
-見た目を変えるときは `mise run chrome:storybook` で、パネル全体と部品を状態ごとに確かめる。模擬データで動くので、ブックマークやタブには触らない。
+見た目を変えるときは `mise run chrome:storybook` で、仕様として守りたい見た目を確かめる。模擬データで動くので、ブックマークやタブには触らない。
 
 ## macOS 標準のキーボード・日本語入力設定
 

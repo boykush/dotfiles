@@ -1,9 +1,4 @@
-// 実物のファビコンは Chrome の拡張機能でしか取れないので、サイトごとに色の違う四角で代える。
-export function favicon(path) {
-  const page = new URL(path, "https://example.com").searchParams.get("pageUrl");
-  const hue = [...new URL(page).hostname].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360;
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="hsl(${hue} 60% 55%)"/></svg>`)}`;
-}
+import { favicon } from "./favicon.js";
 
 function event() {
   const listeners = [];

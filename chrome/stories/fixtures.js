@@ -1,24 +1,44 @@
-export const page = (id, title, host) => ({ id, title, url: `https://${host}/` });
+const page = (id, title, url) => ({ id, title, url });
+const folder = (id, title, ...children) => ({ id, title, children });
 const pull = (repo, number, title) => ({ url: `https://github.com/example/${repo}/pull/${number}`, title, ref: `${repo}#${number}` });
 
-export const folder = (id, title, ...children) => ({ id, title, children });
+const favorites = folder("favorites", "Favorites",
+  page("gmail", "Gmail", "https://mail.google.com/"),
+  page("calendar", "Google カレンダー", "https://calendar.google.com/"),
+  page("discord", "Discord", "https://discord.com/"));
 
-// pinned を渡すと、Pinned の中身を差し替える。
-export const space = (id, title, pinned) => ({
-  id, title, children: [
-    { id: `${id}-fav`, title: "Favorites", children: [page(`${id}-f1`, "メール", "mail.example.com"), page(`${id}-f2`, "カレンダー", "calendar.example.com"), page(`${id}-f3`, "チャット", "chat.example.com")] },
-    { id: `${id}-pin`, title: "Pinned", children: pinned ?? [
-      page(`${id}-p1`, "ダッシュボード", "dashboard.example.com"),
-      page(`${id}-p2`, "とても長い題名のページがここに入ると、末尾が省略されて一行に収まる", "docs.example.com"),
-      page(`${id}-p3`, "設計書", "design.example.com"),
-    ] },
-  ],
-});
+const github = page("github", "GitHub", "https://github.com/");
+const notion = page("notion", "Notion – とても長い題名のページは、末尾が省略されて一行に収まる", "https://www.notion.so/");
+const figma = page("figma", "Figma", "https://www.figma.com/");
 
-export const titles = ["🛠️ Engineering", "🏠 私用", "👨‍👩‍👧 家族", "家計", "🇯🇵 旅行", "❤️ 趣味", "📚 読みもの", "🎮 ゲーム", "🎵 音楽", "☕ 休憩", "🌱 学習", "💰 投資"];
+const space = (id, title, ...pinned) => folder(id, title, favorites, folder("pinned", "Pinned", ...pinned));
+
+export const basic = {
+  spaces: [space("a", "🛠️ Engineering", github, notion, figma)],
+  // github は表示中、notion は開いている、figma は閉じている。
+  tabs: [{ id: 1, url: github.url, active: true }, { id: 2, url: notion.url }],
+  pins: { "1:github": 1, "1:notion": 2 },
+};
+
+export const folders = {
+  spaces: [space("a", "🛠️ Engineering", github,
+    folder("monitoring", "監視", page("datadog", "Datadog", "https://app.datadoghq.com/"), page("sentry", "Sentry", "https://sentry.io/")),
+    folder("specs", "仕様", notion, figma))],
+};
 
 export const pulls = {
-  status: "ok",
-  review: [pull("app", 12, "認証の期限切れを直す"), pull("infrastructure", 1234, "とても長い題名のプルリクエストがここに入ると省略される")],
-  mine: [pull("dotfiles", 569, "パネルの操作で同じタブが増えないようにする")],
+  ...basic,
+  pullSpaces: { a: true },
+  pulls: {
+    status: "ok",
+    review: [],
+    mine: [pull("dotfiles", 569, "パネルの操作で同じタブが増えないようにする"), pull("app", 12, "認証の期限切れを直す")],
+  },
+};
+
+export const stalePulls = { ...pulls, pulls: { ...pulls.pulls, status: "error" } };
+
+export const manySpaces = {
+  spaces: ["🛠️ Engineering", "🏠 私用", "👨‍👩‍👧 家族", "家計", "🇯🇵 旅行", "❤️ 趣味", "📚 読みもの", "🎮 ゲーム", "🎵 音楽", "☕ 休憩", "🌱 学習", "💰 投資"]
+    .map((title, index) => space(`s${index}`, title, github, notion, figma)),
 };
