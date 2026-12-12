@@ -3,7 +3,15 @@
 <meta charset="utf-8">
 <title>Spaces</title>
 <link rel="stylesheet" href="panel.css">
-<h1 id="current"></h1>
+<h1><button id="current" title="絵文字と名前を変える"></button></h1>
+<form id="editor" hidden>
+  <div class="fields">
+    <input name="emoji" aria-label="絵文字" placeholder="＋" autocomplete="off">
+    <input name="name" aria-label="名前" autocomplete="off">
+    <button>保存</button>
+  </div>
+  <div id="emojis"></div>
+</form>
 <main>
   <section id="favorites"></section>
   <section id="pinned"></section>

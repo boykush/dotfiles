@@ -1,4 +1,6 @@
 const HUES = [220, 140, 28, 275, 335, 185];
+const EMOJIS = ["🛠️", "💻", "⚙️", "🚀", "🧪", "🐛", "📦", "🔧", "💼", "🏢", "📈", "📅", "✉️", "💬", "📝", "📚", "🎓", "💡", "🔍", "🎯",
+  "🏠", "👤", "👨‍👩‍👧", "💰", "🛒", "🍳", "💪", "✈️", "🎵", "🎮", "🎨", "📷", "☕", "🌱", "🔥", "⭐", "❤️", "🌙", "🐈", "🐕"];
 const $ = (id) => document.getElementById(id);
 const windowId = (await chrome.windows.getCurrent()).id;
 const currentKey = `space:${windowId}`;
@@ -20,11 +22,14 @@ async function load() {
 }
 
 // 絵文字は複数のコードポイントでできていることがあるので、見た目の1文字で区切る。
+const graphemes = (text) => [...new Intl.Segmenter().segment(text.trim())].map((part) => part.segment);
+const isEmoji = (text) => /^\p{RGI_Emoji}$|\p{Extended_Pictographic}/v.test(text);
+
 function splitTitle(title) {
-  const [first] = new Intl.Segmenter().segment(title.trim());
-  const icon = first?.segment ?? "?";
-  const name = /^\p{RGI_Emoji}$|\p{Extended_Pictographic}/v.test(icon) ? title.trim().slice(icon.length).trim() : title;
-  return { icon, name: name || title };
+  const [first = "?"] = graphemes(title);
+  const emoji = isEmoji(first) ? first : "";
+  const name = title.trim().slice(emoji.length).trim();
+  return { emoji, name, icon: first, label: name || title };
 }
 
 function findFolder(node, title) {
@@ -59,6 +64,19 @@ function row(title, url, tab, { onOpen, onClose }) {
   return el;
 }
 
+const editor = $("editor");
+const closeEditor = () => { editor.hidden = true; };
+
+function openEditor(space) {
+  const { emoji, name } = splitTitle(space.title);
+  editor.dataset.id = space.id;
+  editor.elements.emoji.value = emoji;
+  editor.elements.name.value = name;
+  editor.hidden = false;
+  editor.elements.emoji.focus();
+  editor.elements.emoji.select();
+}
+
 async function openPin(bookmark, tab) {
   if (!tab) {
     const created = await chrome.tabs.create({ windowId, url: bookmark.url });
@@ -76,16 +94,18 @@ async function render() {
   const { spaces, space, tabs, pins } = await load();
   $("spaces").replaceChildren(...spaces.map((s) => {
     const button = document.createElement("button");
-    const { icon, name } = splitTitle(s.title);
+    const { icon, label } = splitTitle(s.title);
     button.textContent = icon;
-    button.title = name;
-    button.setAttribute("aria-label", name);
+    button.title = label;
+    button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", s.id === space?.id);
     button.onclick = () => chrome.storage.session.set({ [currentKey]: s.id });
     return button;
   }));
   $("spaces").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  $("current").textContent = space ? splitTitle(space.title).name : "";
+  $("current").textContent = space?.title ?? "";
+  $("current").onclick = () => $("editor").hidden ? openEditor(space) : closeEditor();
+  if ($("editor").dataset.id !== space?.id) closeEditor();
   if (!space) return;
   document.documentElement.style.setProperty("--hue", HUES[spaces.indexOf(space) % HUES.length]);
 
@@ -112,6 +132,25 @@ async function render() {
   $("favorites").replaceChildren(...(favorites ? list(favorites) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
 }
+
+// 入力欄に続けて選んだときは、後から入れた絵文字だけを残す。
+editor.elements.emoji.oninput = (event) => {
+  if (!event.isComposing) editor.elements.emoji.value = graphemes(editor.elements.emoji.value).filter(isEmoji).at(-1) ?? "";
+};
+editor.onsubmit = async (event) => {
+  event.preventDefault();
+  const title = `${editor.elements.emoji.value} ${editor.elements.name.value.trim()}`.trim();
+  if (title) await chrome.bookmarks.update(editor.dataset.id, { title });
+  closeEditor();
+};
+editor.onkeydown = (event) => event.key === "Escape" && closeEditor();
+$("emojis").replaceChildren(...EMOJIS.map((emoji) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = emoji;
+  button.onclick = () => { editor.elements.emoji.value = emoji; editor.requestSubmit(); };
+  return button;
+}));
 
 let queued;
 const refresh = () => { clearTimeout(queued); queued = setTimeout(render, 50); };
