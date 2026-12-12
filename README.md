@@ -122,16 +122,21 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 `min_version` の bump（renovate が `bin/mise` 埋込版と lockstep で追従）を bootstrap 自身の pull で取り込んだ回は、config 再読込時の min_version チェックで一度停止するが、次回は pull 済みの新 `bin/mise` が新しい mise を self-install して通る（自己修復）。
 
-## Chrome の Spaces パネル
+## Chrome
 
-`chrome/spaces` は、ブックマークバーのフォルダを Arc の Space のように切り替える自作の拡張機能。ストアには公開していないので、プロファイルごとに1回、手で読み込む。
+本体、見た目の設定（`chrome/preferences.json`）、iCloud パスワードの拡張機能は `mise/config.toml` で宣言している。見た目の設定は Chrome が終了時に上書きするので、Chrome を終了してから `mise bootstrap dotfiles apply` で適用する。
 
-1. `chrome://extensions` で「デベロッパー モード」をオンにする
-2. 「パッケージ化されていない拡張機能を読み込む」で `~/dotfiles/chrome/spaces` を選ぶ
+ログインごとにプロファイルを分け、宣言できない次の作業をプロファイルごとに1回行う。
 
-サイドパネルの位置などの見た目は `chrome/preferences.json` で宣言している。Chrome を終了してから `mise bootstrap dotfiles apply` で適用する。
+1. 右上のアイコンからプロファイルを追加し、Google アカウントでログインする
+2. `chrome://extensions` で「デベロッパー モード」をオンにし、「パッケージ化されていない拡張機能を読み込む」で `~/dotfiles/chrome/spaces` を選ぶ
+3. iCloud パスワードが追加されたと Chrome が知らせたら、有効にする
 
-フォルダ1つが Space 1つになる。中の `Favorites` は上のアイコン列に、`Pinned` は一覧に出るので、ピンの追加や並べ替えはブックマークの編集で行う。パネルはページ上の最初の操作で開く（`Control+S` でも開く）。更新を取り込んだら、`chrome://extensions` で拡張機能を再読み込みする。
+### Spaces パネル
+
+`chrome/spaces` は、ブックマークバーのフォルダを Arc の Space のように切り替える自作の拡張機能。フォルダ1つが Space 1つになる。中の `Favorites` は上のアイコン列に、`Pinned` は一覧に出るので、ピンの追加や並べ替えはブックマークの編集で行う。
+
+パネルはページ上の最初の操作で開く（`Control+S` でも開く）。更新を取り込んだら、`chrome://extensions` で拡張機能を再読み込みする。
 
 ## macOS 標準のキーボード・日本語入力設定
 

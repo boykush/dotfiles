@@ -1,8 +1,8 @@
 # Arc から Chrome への移行
 
-Arc の Space・ピン留めタブ・アカウントはマシンごとに違うので、結果は宣言せず、各マシンでこの手順を1回行う。
+Arc の Space とピン留めはマシンごとに違うので、結果は宣言せず、各マシンでこの手順を1回行う。Chrome 自体の用意は README の「Chrome」にある。
 
-**期限は 2026-12-22。** 以降は Arc が開けなくなる。全マシンの移行が済んだら、この文書と `mise/tasks/arc/` は消す。
+**書き出しの期限は 2026-12-22。** 以降は Arc が開けなくなる。全マシンの移行が済んだら、この文書と `mise/tasks/arc/` は消す。
 
 ## 1. 書き出す
 
@@ -16,38 +16,18 @@ mise run arc:export
 
 パスワードは含まれない。Arc に保存したものがあれば、Arc の設定から CSV に書き出して「パスワード」アプリに読み込み、CSV はすぐ消す。
 
-## 2. Chrome を用意する
-
-`mise bootstrap packages apply` で入る。すでに入っているマシンでは `chrome://settings/help` で最新か確かめる。縦タブは 2026年4月より前の版には無い。
-
-更新できないときは、アプリの所有者を見る。
-
-```bash
-ls -ld "/Applications/Google Chrome.app"
-```
-
-今のユーザーでなければ自動更新が書き込めない。Chrome を終了してアプリをゴミ箱に移し、`mise bootstrap packages apply brew-cask:google-chrome` で入れ直す（プロファイルは `~/Library` にあるので残る）。
-
-## 3. Space ごとのプロファイルに移す
+## 2. Chrome に登録する
 
 ログインが違う Space は Chrome のプロファイルを分け、同じログインの Space は1つのプロファイルにまとめる。不要な Space は飛ばす。
 
-1. Chrome の右上のアイコンから、足りないプロファイルを追加する
-2. `chrome://version` の「プロフィール パス」の末尾で、プロファイルのディレクトリ名（`Default`、`Profile 1` など）を確かめる
-3. Chrome を終了し、Space をそのプロファイルのブックマークバーに登録する。ファイルは並べて渡せる。初回は、ターミナルに Chrome の操作を許可するか macOS が尋ねる
+Chrome を終了してから、プロファイルごとに実行する。ファイルは並べて渡せる。初回は、ターミナルに Chrome の操作を許可するか macOS が尋ねる。
 
-   ```bash
-   mise run arc:bookmark "Profile 1" ~/Documents/arc-export/02-*.html
-   ```
+```bash
+mise run arc:bookmark "Profile 1" ~/Documents/arc-export/02-*.html
+```
 
-4. Space を切り替えるパネルを入れる（README の「Chrome の Spaces パネル」）
-5. その Space で使っていた Google アカウントでログインする
-6. iCloud パスワードの拡張機能が追加されたと Chrome が知らせたら、有効にする
+`Profile 1` の部分はプロファイルのディレクトリ名で、`chrome://version` の「プロフィール パス」の末尾に出る。
 
-切り替えは `Cmd+Shift+M`、開いているウィンドウ同士なら `` Cmd+` ``。
+## 3. 片付ける
 
-## 4. 確かめて片付ける
-
-- 各プロファイルで、主なサイトへのログインとパスワードの入力ができる
-- 既定のブラウザを Chrome にした（`chrome://settings/defaultBrowser`）
-- 数日使って問題なければ、Arc.app と `~/Documents/arc-export` を消す
+数日使って問題なければ、Arc.app と `~/Documents/arc-export` を消す。
