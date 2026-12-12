@@ -175,3 +175,11 @@ eval "$(mise activate zsh)"''' }
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard-attach.plist" = { source = "~/dotfiles/macos/launchagents/com.github.boykush.dotfiles.macos-keyboard-attach.plist", mode = "copy" }
 # 右 Control + hjkl を矢印キーにする常駐プロセス（hidutil はキーの組み合わせを扱えないため）。
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.hjkl-arrows.plist" = { source = "~/dotfiles/macos/launchagents/com.github.boykush.dotfiles.hjkl-arrows.plist", mode = "copy" }
+# Chrome の見た目。Preferences は Chrome 自身も書くので、merge で宣言したキーだけを持つ。
+# Chrome は終了時に手元の値で上書きするため、適用は Chrome を終了してから行う。
+# プロファイルはマシンごとに数が違う。無いものは先に作られ、その名前のプロファイルを足したときに効く。
+"~/Library/Application Support/Google/Chrome/Default/Preferences/layout" = { source = "~/dotfiles/chrome/preferences.json", merge = true, format = "json" }
+"~/Library/Application Support/Google/Chrome/Profile 1/Preferences/layout" = { source = "~/dotfiles/chrome/preferences.json", merge = true, format = "json" }
+"~/Library/Application Support/Google/Chrome/Profile 2/Preferences/layout" = { source = "~/dotfiles/chrome/preferences.json", merge = true, format = "json" }
+# iCloud パスワードの拡張機能。置いておくと Chrome が全プロファイルに取得し、有効化は各プロファイルで承認する。
+"~/Library/Application Support/Google/Chrome/External Extensions/pejdijmoenmkgeppbflobdenhhabjlaj.json" = { content = '{"external_update_url":"https://clients2.google.com/service/update2/crx"}' }
