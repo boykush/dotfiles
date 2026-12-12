@@ -1,0 +1,38 @@
+#!/bin/bash
+# main に入った変更を取り込み、新しいコミットがあったときだけ適用する。
+# 毎回適用しないのは、次のマージまでアプリ側での設定変更を打ち消さないため。
+set -uo pipefail
+repo="$HOME/dotfiles"
+state="$HOME/.local/state/dotfiles-sync"
+mkdir -p "$state"
+cd "$repo" || exit 1
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+
+# 同じコミットの失敗は、再試行のたびには通知しない。
+fail() {
+    log "failed: $1"
+    [[ "$(cat "$state/notified" 2>/dev/null)" == "$2" ]] && exit 1
+    printf '%s\n' "$2" > "$state/notified"
+    /usr/bin/osascript -e 'on run a' -e 'display notification (item 1 of a) with title "dotfiles の自動適用に失敗"' -e 'end run' "$1" >/dev/null 2>&1
+    exit 1
+}
+
+# 手元で作業中の checkout には触らない。
+if [[ "$(git branch --show-current)" != main || -n "$(git status --porcelain)" ]]; then
+    log "skipped: $repo is not a clean main"
+    exit 0
+fi
+
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10"
+# オフラインは異常ではないので、次回に任せる。
+git fetch -q origin main || { log "skipped: fetch failed"; exit 0; }
+target="$(git rev-parse origin/main)"
+git merge -q --ff-only origin/main || fail "~/dotfiles を main に早送りできません" "$target"
+[[ "$(cat "$state/applied" 2>/dev/null)" == "$target" ]] && exit 0
+
+# packages は起動中のアプリを差し替えうるので外す。LaunchAgent は自分自身を止めうるので外す。
+log "applying $target"
+./bin/mise bootstrap --yes --only dotfiles,macos-defaults,tools ||
+    fail "./bin/mise bootstrap を手で実行してください" "$target"
+printf '%s\n' "$target" > "$state/applied"
+log "applied $target"

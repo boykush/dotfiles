@@ -103,6 +103,15 @@ autohide = true
 [bootstrap.macos.defaults."com.apple.inputmethod.Kotoeri"]
 JIMPrefLiveConversionKey = false
 
+# main の変更を自動で取り込む。間隔は、マージしてから待てる長さと通信の少なさの折り合い。
+[bootstrap.macos.launchd.agents.dotfiles-sync]
+program = "~/dotfiles/macos/bin/dotfiles-sync"
+run_at_load = true
+start_interval = 900
+process_type = "Background"
+stdout_path = "~/Library/Logs/dotfiles-sync.log"
+stderr_path = "~/Library/Logs/dotfiles-sync.log"
+
 [shell_alias]
 cat = "bat"
 vi = "hx"
@@ -149,10 +158,10 @@ eval "$(mise activate zsh)"''' }
 "~/.config/gitui"   = "~/dotfiles/gitui"
 "~/.config/helix"   = "~/dotfiles/helix"
 # ~/.claude 配下（Claude Code）
-# settings.json だけは copy。Claude Code（CLI / デスクトップアプリ）が設定変更のたびに書き換えるため、
-# symlink だと書き込みがリポジトリを dirty にし `mise bootstrap` が repos ステップで止まる。アプリ側の
-# 変更は次の bootstrap で宣言内容に戻るので、残すなら先に `mise bootstrap dotfiles add` で取り込む。
-"~/.claude/settings.json" = { source = "~/dotfiles/claude-code/settings.json", mode = "copy" }
+# settings.json だけは merge。Claude Code（CLI / デスクトップアプリ）が設定変更のたびに書き換えるため、
+# symlink だと書き込みがリポジトリを dirty にし、copy だと自動適用のたびにプラグインなど
+# マシン側だけの設定が消える。
+"~/.claude/settings.json/shared" = { source = "~/dotfiles/claude-code/settings.json", merge = true, format = "json" }
 "~/.claude/statusline.sh" = "~/dotfiles/claude-code/statusline.sh"
 # エージェント共通の個人ルール。実体は agents/AGENTS.md の1本で、Claude Code が読む
 # ~/.claude/CLAUDE.md と Codex が読む ~/.codex/AGENTS.md の両方から同じファイルを指す
