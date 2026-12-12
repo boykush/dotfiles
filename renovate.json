@@ -15,6 +15,16 @@
       ]
     },
     {
+      "description": "jq の tag は `jq-1.8.2` の形。mise manager は先頭の v しか外さず、接頭辞が残った版は安定版と見なされずに更新候補から落ちるので、ここで外す。",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDepNames": [
+        "aqua:jqlang/jq"
+      ],
+      "extractVersion": "^jq-(?<version>.+)$"
+    },
+    {
       "description": "mise 本体の非 major 更新も自動マージする。gate は必須 check の bootstrap (macOS): paths の絞り込みなしに全 PR で走り、bin/mise に上がった版を実際に self-install して bootstrap の適用と収束まで確かめる。版は CalVer で年が変わる更新が major になるので、それは手で見る。addLabels は上のルールと同じ理由で必須。",
       "matchManagers": [
         "custom.regex"
