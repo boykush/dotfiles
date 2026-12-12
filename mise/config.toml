@@ -87,7 +87,7 @@ NPM_CONFIG_REGISTRY = "https://npm.flatt.tech/"
 # `defaults write`（-bool / -int 等）が適用され、`mise bootstrap macos defaults status --missing`
 # で乖離を機械検証できる。まずはキーボードリピートと Dock の最小セット（現マシンの実値）から。
 # 反映は対象プロセスの再読込後（Dock は killall Dock、キーリピート・外観は再ログイン）。
-[bootstrap.macos.defaults.NSGlobalDomain]
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
 # System Settings のスライダーは real（float）で書くため、型付き比較の status が
 # differs にならないよう float で宣言する（int 宣言だと値が同じでも型不一致になる）。
 KeyRepeat = 2.0         # キーリピート速度: 最速
@@ -97,10 +97,10 @@ ApplePressAndHoldEnabled = false
 # 外観: ダーク
 AppleInterfaceStyle = "Dark"
 
-[bootstrap.macos.defaults."com.apple.dock"]
+[bootstrap.settings.macos.defaults."com.apple.dock"]
 autohide = true
 
-[bootstrap.macos.defaults."com.apple.inputmethod.Kotoeri"]
+[bootstrap.settings.macos.defaults."com.apple.inputmethod.Kotoeri"]
 JIMPrefLiveConversionKey = false
 
 # キーボードショートカット。parameters は [文字, キーコード, 修飾キー]（65535 は文字なし、262144 は Control）。
