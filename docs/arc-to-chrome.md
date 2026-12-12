@@ -42,7 +42,7 @@ ls -ld "/Applications/Google Chrome.app"
 
 4. Space を切り替えるパネルを入れる（README の「Chrome の Spaces パネル」）
 5. その Space で使っていた Google アカウントでログインする
-6. 必要な拡張機能を入れる（iCloud パスワードは「パスワード」アプリのメニューから）
+6. iCloud パスワードの拡張機能が追加されたと Chrome が知らせたら、有効にする
 
 切り替えは `Cmd+Shift+M`、開いているウィンドウ同士なら `` Cmd+` ``。
 

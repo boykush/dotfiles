@@ -128,7 +128,8 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 1. `chrome://extensions` で「デベロッパー モード」をオンにする
 2. 「パッケージ化されていない拡張機能を読み込む」で `~/dotfiles/chrome/spaces` を選ぶ
-3. `chrome://settings/appearance` でサイドパネルを左にし、ブックマークバーを隠し、縦タブをたたむ
+
+サイドパネルの位置などの見た目は `chrome/preferences.json` で宣言している。Chrome を終了してから `mise bootstrap dotfiles apply` で適用する。
 
 フォルダ1つが Space 1つになる。中の `Favorites` は上のアイコン列に、`Pinned` は一覧に出るので、ピンの追加や並べ替えはブックマークの編集で行う。パネルはページ上の最初の操作で開く（`Control+S` でも開く）。更新を取り込んだら、`chrome://extensions` で拡張機能を再読み込みする。
 

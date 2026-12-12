@@ -1,0 +1,13 @@
+{
+  "bookmark_bar": {
+    "show_on_all_tabs": false,
+    "visibility_state": 2
+  },
+  "side_panel": {
+    "is_right_aligned": false
+  },
+  "vertical_tabs": {
+    "collapsed_state": true,
+    "enabled": true
+  }
+}
