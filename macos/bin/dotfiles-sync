@@ -38,6 +38,11 @@ git merge -q --ff-only origin/main || fail "~/dotfiles を main に早送りで�
 log "applying $target"
 ./bin/mise bootstrap --yes --only dotfiles,macos-defaults,tools ||
     fail "./bin/mise bootstrap を手で実行してください" "$target"
+# apm は起動中の Claude Code や Codex の設定も書くので、宣言か自前の skill が変わったときだけ流す。
+if ! git diff --quiet "$(cat "$state/apm-applied" 2>/dev/null)" "$target" -- apm .apm mise/tasks/apm 2>/dev/null; then
+    ./bin/mise run apm:apply || fail "./bin/mise run apm:apply を手で実行してください" "$target"
+fi
+printf '%s\n' "$target" > "$state/apm-applied"
 printf '%s\n' "$target" > "$state/applied"
 log "applied $target"
 

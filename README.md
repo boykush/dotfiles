@@ -79,7 +79,7 @@ mise run apm:apply
 
 `~/.apm` 自体を symlink にすると apm が `Refusing symlinked lifecycle lock path` で起動を拒否するため、張るのは `~/.apm/apm.yml` だけ。
 
-依存は SHA で pin する。ref を省くと apm が `1 dependency unpinned` と警告し、`#main` では Renovate に上げる値が無い。main の HEAD への追従は [renovate-runner](https://github.com/boykush/renovate-runner) の `config.js` にあるグローバルな customManager（`github-digest` datasource）が digest 更新として運ぶ。第三者の package には commit date が releaseTimestamp として付くので、グローバルの `minimumReleaseAge` がそのまま効く。PR がマージされても手元の展開は動かないので、`mise run apm:apply` を回して初めて新しい commit の定義になる。
+依存は SHA で pin する。ref を省くと apm が `1 dependency unpinned` と警告し、`#main` では Renovate に上げる値が無い。main の HEAD への追従は [renovate-runner](https://github.com/boykush/renovate-runner) の `config.js` にあるグローバルな customManager（`github-digest` datasource）が digest 更新として運ぶ。第三者の package には commit date が releaseTimestamp として付くので、グローバルの `minimumReleaseAge` がそのまま効く。マージした定義は `dotfiles-sync` が各マシンへ展開する（[main の変更が反映されるまで](#main-の変更が反映されるまで)）。第三者の package の更新を自動マージにしないのは、展開まで人が見る段が他に無いため。
 
 ### project scope との関係
 
@@ -118,7 +118,7 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ### main の変更が反映されるまで
 
-LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的に main を取り込み、新しいコミットがあれば適用する。間隔は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。`~/dotfiles` が main 以外のブランチにいるか、未コミットの変更があるときは何もしない。失敗すると通知を出す。ログは `~/Library/Logs/dotfiles-sync.log`。
+LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的に main を取り込み、新しいコミットがあれば適用する。間隔は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。`~/dotfiles` が main 以外のブランチにいるか、未コミットの変更があるときは何もしない。apm の展開は、`apm/` か `.apm/` が変わったときだけ流す。失敗すると通知を出す。ログは `~/Library/Logs/dotfiles-sync.log`。
 
 次は自動では反映されない。
 
