@@ -114,10 +114,11 @@ function pullList(pulls, tabs) {
       onOpen: () => chrome.tabs.create({ windowId, url: "https://github.com/login" }),
     })];
   }
-  const groups = [["レビュー依頼", pulls.review], ["自分の PR", pulls.mine]].filter(([, items]) => items.length);
+  const failed = pulls.status === "error";
+  // 0件でも見出しを出し、依頼がないのか表示が壊れているのかを見分けられるようにする。
+  const groups = [["レビュー依頼", pulls.review], ["自分の PR", pulls.mine]].filter(([, items]) => items.length || !failed);
   const list = groups.flatMap(([name, items]) => [heading(`${name} ${items.length}`), ...items.map((item) => pullRow(item, tabs))]);
-  if (pulls.status === "error") list.push(note("GitHub の PR を更新できませんでした"));
-  else if (!list.length) list.push(note("開いている PR はありません"));
+  if (failed) list.push(note("GitHub の PR を更新できませんでした"));
   return list;
 }
 

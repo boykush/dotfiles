@@ -1,6 +1,6 @@
 const ORIGIN = "https://github.com";
 export const GITHUB = { origins: [`${ORIGIN}/*`] };
-const QUERIES = { review: "user-review-requested:@me", mine: "author:@me" };
+const QUERIES = { review: "review-requested:@me", mine: "author:@me" };
 
 function pull(url, title) {
   const { origin, pathname } = new URL(url, ORIGIN);
