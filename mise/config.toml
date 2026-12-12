@@ -109,8 +109,8 @@ JIMPrefLiveConversionKey = false
 [bootstrap.macos.launchd.agents.dotfiles-sync]
 program = "~/dotfiles/bin/mise"
 args = ["bootstrap", "--yes", "--force-dotfiles", "--only", "repos,dotfiles,macos-defaults,tools"]
-# 応答できない認証の問い合わせや接続待ちで止まり続けないようにする。
-environment = { GIT_SSH_COMMAND = "ssh -o BatchMode=yes -o ConnectTimeout=10" }
+# 再起動後は ssh-agent に鍵が無く SSH では取得できない。公開リポジトリなので、ここだけ HTTPS に読み替える。
+environment = { GIT_CONFIG_COUNT = "1", GIT_CONFIG_KEY_0 = "url.https://github.com/.insteadOf", GIT_CONFIG_VALUE_0 = "git@github.com:" }
 run_at_load = true
 start_interval = 3600
 process_type = "Background"
