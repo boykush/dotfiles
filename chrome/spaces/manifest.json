@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spaces",
-  "version": "0.8",
+  "version": "0.9",
   "description": "ブックマークバーのフォルダを Arc の Space のように切り替えるサイドパネル",
   "permissions": ["bookmarks", "favicon", "sidePanel", "storage", "tabs"],
   "optional_host_permissions": ["https://github.com/*"],

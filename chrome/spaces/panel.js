@@ -1,4 +1,4 @@
-import { emojiButtons, findPull, graphemes, heading, isEmoji, pullList, row, spaceButtons, splitTitle } from "./components.js";
+import { emojiButtons, findPulls, graphemes, heading, isEmoji, pullList, row, spaceButtons, splitTitle } from "./components.js";
 import { GITHUB, updatePulls } from "./github.js";
 
 const HUES = [220, 140, 28, 275, 335, 185];
@@ -46,23 +46,49 @@ async function openEditor(space) {
   editor.elements.emoji.select();
 }
 
+// 続けて押されたとき、1回目のタブができる前に2回目が探すと2枚開くので、順に処理する。
+let queue = Promise.resolve();
+const inOrder = (action) => (...args) => { queue = queue.then(() => action(...args)).catch(console.error); };
+
 // 表示が古いまま押されても2枚目を開かないよう、押した時点のタブを見る。
 async function openPull(url) {
-  const tab = findPull(url, await chrome.tabs.query({ windowId }));
+  const [tab] = findPulls(url, await chrome.tabs.query({ windowId }));
   await (tab ? chrome.tabs.update(tab.id, { active: true }) : chrome.tabs.create({ windowId, url }));
 }
 
-async function openPin(bookmark, tab) {
+// 1つの PR を Files などの別のタブでも開いていることがあり、1枚だけ閉じると行が開いたまま残る。
+async function closePull(url) {
+  const tabs = findPulls(url, await chrome.tabs.query({ windowId }));
+  await chrome.tabs.remove(tabs.map((tab) => tab.id));
+}
+
+// 対応の記録は再起動や拡張機能の再読み込みで消えるので、同じ URL のタブもそのピンのタブとみなす。
+function findPins({ id, url }, tabs, pins) {
+  const own = pins[`${windowId}:${id}`];
+  const used = new Set(Object.values(pins));
+  const same = tabs.filter((tab) => !used.has(tab.id) && (tab.pendingUrl || tab.url) === url);
+  return [...tabs.filter((tab) => tab.id === own), ...same];
+}
+
+async function currentPins(bookmark) {
+  const [tabs, { pins }] = await Promise.all([chrome.tabs.query({ windowId }), chrome.storage.session.get({ pins: {} })]);
+  return findPins(bookmark, tabs, pins);
+}
+
+async function openPin(bookmark) {
+  let [tab] = await currentPins(bookmark);
   if (!tab) {
-    const created = await chrome.tabs.create({ windowId, url: bookmark.url });
-    const { pins } = await chrome.storage.session.get({ pins: {} });
-    await chrome.storage.session.set({ pins: { ...pins, [`${windowId}:${bookmark.id}`]: created.id } });
-  } else if (tab.active) {
-    // 表示中のピンをもう一度押したら、移動した先から元の URL に戻す。
-    await chrome.tabs.update(tab.id, { url: bookmark.url });
+    tab = await chrome.tabs.create({ windowId, url: bookmark.url });
   } else {
-    await chrome.tabs.update(tab.id, { active: true });
+    // 表示中のピンをもう一度押したら、移動した先から元の URL に戻す。
+    await chrome.tabs.update(tab.id, tab.active ? { url: bookmark.url } : { active: true });
   }
+  const { pins } = await chrome.storage.session.get({ pins: {} });
+  await chrome.storage.session.set({ pins: { ...pins, [`${windowId}:${bookmark.id}`]: tab.id } });
+}
+
+async function closePin(bookmark) {
+  await chrome.tabs.remove((await currentPins(bookmark)).map((tab) => tab.id));
 }
 
 async function render() {
@@ -79,10 +105,11 @@ async function render() {
   document.documentElement.style.setProperty("--hue", HUES[spaces.indexOf(space) % HUES.length]);
 
   const pinRow = (bookmark) => {
-    const tab = tabs.find((t) => t.id === pins[`${windowId}:${bookmark.id}`]);
+    const open = findPins(bookmark, tabs, pins);
+    const tab = open.find((t) => t.active) ?? open[0];
     return row(bookmark.title, bookmark.url, tab, {
-      onOpen: () => openPin(bookmark, tab),
-      onClose: () => chrome.tabs.remove(tab.id),
+      onOpen: inOrder(() => openPin(bookmark)),
+      onClose: inOrder(() => closePin(bookmark)),
     });
   };
   // ブックマークの整理で Favorites が別のフォルダへ移っても、上のアイコン列に出す。
@@ -96,7 +123,7 @@ async function render() {
   const pinned = space.children.find((n) => n.children && n.title === "Pinned");
   const rest = space.children.filter((n) => n !== pinned);
   $("favorites").replaceChildren(...(favorites ? list(favorites) : []));
-  $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: openPull, onClose: (id) => chrome.tabs.remove(id) }) : []));
+  $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: inOrder(openPull), onClose: inOrder(closePull) }) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
 }
 
