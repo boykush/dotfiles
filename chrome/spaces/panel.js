@@ -1,3 +1,5 @@
+import { GITHUB, updatePulls } from "./github.js";
+
 const HUES = [220, 140, 28, 275, 335, 185];
 const EMOJIS = ["🛠️", "💻", "⚙️", "🚀", "🧪", "🐛", "📦", "🔧", "💼", "🏢", "📈", "📅", "✉️", "💬", "📝", "📚", "🎓", "💡", "🔍", "🎯",
   "🏠", "👤", "👨‍👩‍👧", "💰", "🛒", "🍳", "💪", "✈️", "🎵", "🎮", "🎨", "📷", "☕", "🌱", "🔥", "⭐", "❤️", "🌙", "🐈", "🐕"];
@@ -9,16 +11,17 @@ for (const tab of await chrome.tabs.query({ windowId })) chrome.tabs.sendMessage
 
 // pins はブックマークとタブの対応。一時的なタブは Chrome の縦タブに任せる。
 async function load() {
-  const [[root], tabs, state] = await Promise.all([
+  const [[root], tabs, state, { pullSpaces }] = await Promise.all([
     chrome.bookmarks.getTree(),
     chrome.tabs.query({ windowId }),
-    chrome.storage.session.get({ pins: {}, [currentKey]: null }),
+    chrome.storage.session.get({ pins: {}, pulls: {}, [currentKey]: null }),
+    chrome.storage.local.get({ pullSpaces: {} }),
   ]);
   // Chrome にログインすると、ブックマークバーがアカウント用と端末用の2つに分かれる。
   const bars = root.children.filter((node) => node.folderType === "bookmarks-bar");
   const spaces = bars.flatMap((bar) => bar.children).filter((node) => node.children);
   const space = spaces.find((s) => s.id === state[currentKey]) ?? spaces[0];
-  return { spaces, space, tabs, pins: state.pins };
+  return { spaces, space, tabs, pins: state.pins, pulls: pullSpaces[space?.id] ? state.pulls : null };
 }
 
 // 絵文字は複数のコードポイントでできていることがあるので、見た目の1文字で区切る。
@@ -67,14 +70,55 @@ function row(title, url, tab, { onOpen, onClose }) {
 const editor = $("editor");
 const closeEditor = () => { editor.hidden = true; };
 
-function openEditor(space) {
+async function openEditor(space) {
   const { emoji, name } = splitTitle(space.title);
   editor.dataset.id = space.id;
   editor.elements.emoji.value = emoji;
   editor.elements.name.value = name;
+  const { pullSpaces } = await chrome.storage.local.get({ pullSpaces: {} });
+  editor.elements.pulls.checked = Boolean(pullSpaces[space.id]);
   editor.hidden = false;
   editor.elements.emoji.focus();
   editor.elements.emoji.select();
+}
+
+function heading(text) {
+  const el = document.createElement("div");
+  el.className = "folder";
+  el.textContent = text;
+  return el;
+}
+
+function pullRow({ url, title, ref }, tabs) {
+  const tab = tabs.find((t) => {
+    const current = t.pendingUrl || t.url || "";
+    return current.startsWith(url) && !/^\d/.test(current.slice(url.length));
+  });
+  const el = row(title, url, tab, {
+    onOpen: () => tab ? chrome.tabs.update(tab.id, { active: true }) : chrome.tabs.create({ windowId, url }),
+    onClose: () => chrome.tabs.remove(tab.id),
+  });
+  const meta = document.createElement("span");
+  meta.className = "meta";
+  meta.textContent = ref;
+  el.title = `${ref} ${title}`;
+  el.querySelector(".title").after(meta);
+  return el;
+}
+
+function pullList(pulls, tabs) {
+  const note = (text) => Object.assign(document.createElement("div"), { className: "note", textContent: text });
+  if (!pulls.status) return [note("GitHub の PR を読み込み中…")];
+  if (pulls.status === "login") {
+    return [row("GitHub にログイン", "https://github.com/login", null, {
+      onOpen: () => chrome.tabs.create({ windowId, url: "https://github.com/login" }),
+    })];
+  }
+  const groups = [["レビュー依頼", pulls.review], ["自分の PR", pulls.mine]].filter(([, items]) => items.length);
+  const list = groups.flatMap(([name, items]) => [heading(`${name} ${items.length}`), ...items.map((item) => pullRow(item, tabs))]);
+  if (pulls.status === "error") list.push(note("GitHub の PR を更新できませんでした"));
+  else if (!list.length) list.push(note("開いている PR はありません"));
+  return list;
 }
 
 async function openPin(bookmark, tab) {
@@ -91,7 +135,7 @@ async function openPin(bookmark, tab) {
 }
 
 async function render() {
-  const { spaces, space, tabs, pins } = await load();
+  const { spaces, space, tabs, pins, pulls } = await load();
   $("spaces").replaceChildren(...spaces.map((s) => {
     const button = document.createElement("button");
     const { icon, label } = splitTitle(s.title);
@@ -99,7 +143,10 @@ async function render() {
     button.title = label;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", s.id === space?.id);
-    button.onclick = () => chrome.storage.session.set({ [currentKey]: s.id });
+    button.onclick = async () => {
+      await chrome.storage.session.set({ [currentKey]: s.id });
+      await refreshPulls(MINUTE);
+    };
     return button;
   }));
   $("spaces").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
@@ -122,14 +169,12 @@ async function render() {
     if (node.id === favorites?.id) return [];
     if (node.url) return [pinRow(node)];
     if (!node.children.length) return [];
-    const heading = document.createElement("div");
-    heading.className = "folder";
-    heading.textContent = node.title;
-    return [heading, ...list(node)];
+    return [heading(node.title), ...list(node)];
   });
   const pinned = space.children.find((n) => n.children && n.title === "Pinned");
   const rest = space.children.filter((n) => n !== pinned);
   $("favorites").replaceChildren(...(favorites ? list(favorites) : []));
+  $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
 }
 
@@ -143,6 +188,17 @@ editor.onsubmit = async (event) => {
   if (title) await chrome.bookmarks.update(editor.dataset.id, { title });
   closeEditor();
 };
+editor.elements.pulls.onchange = async ({ target }) => {
+  const { id } = editor.dataset;
+  // 許可の確認はクリックの直後でないと出せないので、先に何も待たない。
+  if (target.checked && !(await chrome.permissions.request(GITHUB))) {
+    target.checked = false;
+    return;
+  }
+  const { pullSpaces } = await chrome.storage.local.get({ pullSpaces: {} });
+  await chrome.storage.local.set({ pullSpaces: { ...pullSpaces, [id]: target.checked } });
+  await refreshPulls(0);
+};
 editor.onkeydown = (event) => event.key === "Escape" && closeEditor();
 $("emojis").replaceChildren(...EMOJIS.map((emoji) => {
   const button = document.createElement("button");
@@ -152,10 +208,20 @@ $("emojis").replaceChildren(...EMOJIS.map((emoji) => {
   return button;
 }));
 
+// ウィンドウごとにパネルがあるので、別のパネルが取ったばかりなら取り直さない。
+async function refreshPulls(maxAge) {
+  const { pulls } = await load();
+  if (pulls && !document.hidden && Date.now() - (pulls.at ?? 0) >= maxAge) await updatePulls();
+}
+const MINUTE = 60_000;
+setInterval(() => refreshPulls(4 * MINUTE), 5 * MINUTE);
+document.addEventListener("visibilitychange", () => refreshPulls(MINUTE));
+
 let queued;
 const refresh = () => { clearTimeout(queued); queued = setTimeout(render, 50); };
 
 for (const event of [chrome.tabs.onRemoved, chrome.tabs.onActivated, chrome.tabs.onAttached, chrome.tabs.onDetached,
   chrome.bookmarks.onCreated, chrome.bookmarks.onRemoved, chrome.bookmarks.onChanged,
-  chrome.bookmarks.onMoved, chrome.storage.session.onChanged]) event.addListener(refresh);
+  chrome.bookmarks.onMoved, chrome.storage.session.onChanged, chrome.storage.local.onChanged]) event.addListener(refresh);
 render();
+refreshPulls(MINUTE);
