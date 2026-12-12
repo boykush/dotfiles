@@ -122,7 +122,8 @@ LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的�
 
 次は自動では反映されない。
 
-- `[bootstrap.packages]` と LaunchAgent の変更: `./bin/mise bootstrap` を手で実行する
+- `[bootstrap.packages]` の変更: `./bin/mise bootstrap` を手で実行する
+- LaunchAgent の変更: 通知が出たら `./bin/mise bootstrap macos launchd-agents apply` を手で実行する（`dotfiles-sync` 自身も LaunchAgent なので、自分を止めうる適用はしない）
 - Chrome の見た目: Chrome の起動中に適用された分は終了時に消えるので、[Chrome](#chrome) の手順で適用し直す
 - Spaces パネルの `manifest.json` と `background.js`: `chrome://extensions` で再読み込みする
 
@@ -194,31 +195,30 @@ Spotlight のショートカットは1つしか持てないため、⌘Space で
 [hidutil の仕様と再起動時の制限](https://developer.apple.com/library/archive/technotes/tn2450/)、
 [日本語入力のライブ変換](https://support.apple.com/ja-jp/guide/japanese-input-method/jpim10265/mac)。
 
-### ログイン時の再適用
+### LaunchAgent
 
-`mise bootstrap` の dotfiles ステップが LaunchAgent
-[macos/launchagents/com.github.boykush.dotfiles.macos-keyboard.plist](macos/launchagents/com.github.boykush.dotfiles.macos-keyboard.plist)
-を `~/Library/LaunchAgents` に copy で置く。ログインのたびに `mise run macos:keyboard` を1回だけ実行するので、
-再起動後に手でタスクを流す必要はない（常駐はしない）。ログは `/tmp/com.github.boykush.dotfiles.macos-keyboard.log`。
-ログアウトせずに今すぐ読み込むなら次を使う。
+次の3つは `mise/config.toml` の `[bootstrap.macos.launchd.agents]` で宣言し、`mise bootstrap` が配置と読み込みまで行う。ログの場所も宣言にある。個別の適用と確認は次を使う。
 
 ```bash
-launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard.plist
+./bin/mise bootstrap macos launchd-agents apply
+./bin/mise bootstrap macos launchd-agents status
 ```
+
+### ログイン時の再適用
+
+`macos-keyboard` がログインのたびに `mise run macos:keyboard` を1回だけ実行するので、再起動後に手でタスクを流す必要はない（常駐はしない）。
 
 ### 外付けキーボード接続時の再適用
 
 hidutil の割り当てはデバイス単位なので、外付けキーボードを抜き差しする・ログイン後に認識し直されると消える。
-LaunchAgent [macos/launchagents/com.github.boykush.dotfiles.macos-keyboard-attach.plist](macos/launchagents/com.github.boykush.dotfiles.macos-keyboard-attach.plist)
-が launchd の IOKit マッチング（`LaunchEvents` の `com.apple.iokit.matching`）で接続を待ち、繋がるたびに
-`mise run macos:keyboard` を流す。こちらも常駐はせず、接続時だけ起動する。ログは `/tmp/com.github.boykush.dotfiles.macos-keyboard-attach.log`。
+`macos-keyboard-attach` が launchd の IOKit マッチングで接続を待ち、繋がるたびに `mise run macos:keyboard` を流す。こちらも常駐はせず、接続時だけ起動する。
 
 launchd が起動したプロセスは接続イベントを XPC で受け取らないと、launchd が起動し直し続ける。
 シェルからは受け取れないため、受け取りとタスク起動を [macos/bin/keyboard-attach.swift](macos/bin/keyboard-attach.swift) が担う。
 `swift` は Command Line Tools に含まれ、`git` を使うために入っている前提。
 
-マッチングの VendorID / ProductID は plist に直書きしている（launchd が plist 以外を読めないため）。
-[macos/external-keyboard.json](macos/external-keyboard.json) の `matching` を変えるときは plist も揃える。
+マッチングの VendorID / ProductID は宣言にも書いている（launchd が JSON を読めないため）。
+[macos/external-keyboard.json](macos/external-keyboard.json) の `matching` を変えるときは `launch_events` も揃える。
 
 ### hjkl でのカーソル移動
 
@@ -227,10 +227,8 @@ Shift・Option・Command との組み合わせ（選択・単語移動など）�
 代わりに Ctrl+H（1文字削除）・Ctrl+J・Ctrl+K・Ctrl+L は、どのアプリにも届かなくなる。
 
 `hidutil` はキーの組み合わせを扱えないため、Control + hjkl をホットキーとして登録して矢印キーを送る
-[macos/bin/hjkl-arrows.swift](macos/bin/hjkl-arrows.swift) を LaunchAgent
-[macos/launchagents/com.github.boykush.dotfiles.hjkl-arrows.plist](macos/launchagents/com.github.boykush.dotfiles.hjkl-arrows.plist)
-で常駐させる。初回起動時に `~/.local/bin/hjkl-arrows` へビルドし、以後はソースが変わったときだけビルドし直す。
-ログは `/tmp/com.github.boykush.dotfiles.hjkl-arrows.log`。
+[macos/bin/hjkl-arrows.swift](macos/bin/hjkl-arrows.swift) を LaunchAgent `hjkl-arrows` で常駐させる。
+初回起動時に `~/.local/bin/hjkl-arrows` へビルドし、以後はソースが変わったときだけビルドし直す。
 
 全キーを横取りする方式（CGEventTap）は Control + Space の入力切り替えを目に見えて遅らせたため使わない。
 
@@ -239,7 +237,7 @@ Shift・Option・Command との組み合わせ（選択・単語移動など）�
 許可したら次で再起動する（ログアウト・ログインでもよい）。
 
 ```bash
-launchctl kickstart -k "gui/$(id -u)/com.github.boykush.dotfiles.hjkl-arrows"
+launchctl kickstart -k "gui/$(id -u)/dev.mise.hjkl-arrows"
 ```
 
 権限はバイナリに付くため、ソースを変えてビルドし直したときは、一覧の `hjkl-arrows` を「−」で消してから追加し直す。

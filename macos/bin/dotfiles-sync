@@ -8,12 +8,16 @@ mkdir -p "$state"
 cd "$repo" || exit 1
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
 
+notify() {
+    /usr/bin/osascript -e 'on run a' -e 'display notification (item 2 of a) with title (item 1 of a)' -e 'end run' "$1" "$2" >/dev/null 2>&1
+}
+
 # 同じコミットの失敗は、再試行のたびには通知しない。
 fail() {
     log "failed: $1"
     [[ "$(cat "$state/notified" 2>/dev/null)" == "$2" ]] && exit 1
     printf '%s\n' "$2" > "$state/notified"
-    /usr/bin/osascript -e 'on run a' -e 'display notification (item 1 of a) with title "dotfiles の自動適用に失敗"' -e 'end run' "$1" >/dev/null 2>&1
+    notify "dotfiles の自動適用に失敗" "$1"
     exit 1
 }
 
@@ -36,3 +40,9 @@ log "applying $target"
     fail "./bin/mise bootstrap を手で実行してください" "$target"
 printf '%s\n' "$target" > "$state/applied"
 log "applied $target"
+
+# 外した LaunchAgent は、手で適用するまで動かないまま気づけないので知らせる。
+if ! ./bin/mise bootstrap macos launchd-agents status --missing; then
+    log "launch agents need a manual apply"
+    notify "LaunchAgent の適用が必要です" "./bin/mise bootstrap macos launchd-agents apply を手で実行してください"
+fi
