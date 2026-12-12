@@ -79,7 +79,7 @@ apm install
 
 依存の更新 PR では、[renovate-runner](https://github.com/boykush/renovate-runner) の共通の設定が同じコミットで作り直す。
 
-symlink なので、`~/.claude/skills` の側で編集すると、`~/dotfiles` の生成物が変わる。戻すかコミットするまで、自動の取り込みは止まる（[main の変更が反映されるまで](#main-の変更が反映されるまで)）。
+symlink なので、`~/.claude/skills` の側で編集すると、`~/dotfiles` の生成物が変わる。戻すかコミットするまで、`mise bootstrap` は止まる（[main の変更が反映されるまで](#main-の変更が反映されるまで)）。
 
 マージされれば、skill は各マシンが main を取り込んだ時点で、MCP サーバーは続く `[dotfiles]` の適用で効く。skill を増減するときは `[dotfiles]` の行も揃える。MCP サーバーを減らすときは、merge が消えたキーを消さないので、各マシンで `claude mcp remove -s user <name>` と `codex mcp remove <name>` を実行する。
 
@@ -122,21 +122,13 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ### main の変更が反映されるまで
 
-LaunchAgent `dotfiles-sync` が `mise bootstrap` を定期的に流し、main を取り込んで適用する。間隔と対象は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。失敗しても通知はせず、次の回に再試行する。
+自動では反映されない。取り込みたいマシンで `./bin/mise bootstrap` を流す。流しても、次は別の操作が要る。
 
-- `~/dotfiles` に未コミットの変更がある間は、取り込みも適用も止まる
-- main 以外のブランチにいると main に切り替わるので、ブランチでの作業は worktree で行う
-- 宣言とぶつかる既存ファイルは、退避せずに置き換える
-- アプリ側で変えた設定のうち、宣言済みのものは次の回に宣言の値へ戻る
-
-次は自動では反映されない。
-
-- `[bootstrap.packages]` の変更: `./bin/mise bootstrap` を手で実行する
-- LaunchAgent の変更: `./bin/mise bootstrap macos launchd-agents apply` を手で実行する（`dotfiles-sync` 自身も LaunchAgent なので、自分を止めうる適用はしない）
+- 宣言とぶつかる既存ファイルがあると止まる: 中身を確かめてから `--force-dotfiles` を付けて流し直す（退避せずに置き換える）
 - Chrome の見た目: Chrome の起動中に適用された分は終了時に消えるので、[Chrome](#chrome) の手順で適用し直す
 - Spaces パネルの `manifest.json` と `background.js`: `chrome://extensions` で再読み込みする
 
-手で流す場合、各マシンは `./bin/mise bootstrap` の再実行で main に収束する。bootstrap は dotfiles ステップ直後に config をディスクから再読込するため、repos ステップが pull した変更のうち **symlink 先・copy 元ファイルの中身・`[bootstrap.macos.defaults]`・`[tools]` は同じ run で反映**される。一方、再読込より前に評価される **`[bootstrap.packages]` と `[dotfiles]` のエントリ増減・block 本文は次の run 送り**になる。これらを含む変更を取り込むときは bootstrap を続けて2回流すか、先に `git pull` してから流す（checkout が既に main 先端なら lag は出ない）。収束の機械確認は `./bin/mise bootstrap status --missing`（CI と同じ検証）。
+各マシンは `./bin/mise bootstrap` の再実行で main に収束する。bootstrap は dotfiles ステップ直後に config をディスクから再読込するため、repos ステップが pull した変更のうち **symlink 先・copy 元ファイルの中身・`[bootstrap.macos.defaults]`・`[tools]` は同じ run で反映**される。一方、再読込より前に評価される **`[bootstrap.packages]` と `[dotfiles]` のエントリ増減・block 本文は次の run 送り**になる。これらを含む変更を取り込むときは bootstrap を続けて2回流すか、先に `git pull` してから流す（checkout が既に main 先端なら lag は出ない）。収束の機械確認は `./bin/mise bootstrap status --missing`（CI と同じ検証）。
 
 `min_version` の bump（renovate が `bin/mise` 埋込版と lockstep で追従）を bootstrap 自身の pull で取り込んだ回は、config 再読込時の min_version チェックで一度停止するが、次回は pull 済みの新 `bin/mise` が新しい mise を self-install して通る（自己修復）。
 
