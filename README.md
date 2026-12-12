@@ -43,43 +43,47 @@ cd ~/dotfiles
 
 ## AI エージェントへの配布物
 
-リポジトリ横断で使う MCP サーバーとスキルは apm package として配る。dotfiles が持つのは「このマシンの user scope へ何を展開するか」の宣言（`apm/apm.yml`）だけで、Claude Code と Codex の両方へ同じ宣言から展開する。
+リポジトリ横断で使う MCP サーバーとスキルは、外から来るものを apm package として取り込み、Claude Code と Codex の両方へ同じ宣言から配る。ほかのリポジトリと同じく、宣言は直下の `apm.yml`、`apm install` の生成物（skill・MCP の定義・lockfile）もコミットする。違うのは、その生成物へ各マシンの user scope を `mise/config.toml` の `[dotfiles]` がつなぐところだけ。
 
 ### MCP サーバー
 
-サーバーの定義は、そのサーバーを持つリポジトリが apm package として配り、どれを取るかは `apm/apm.yml` が持つ。**サーバー名も URL も各 package の `mcp.json` が持つ**ので、ここには写さない。
+サーバーの定義は、そのサーバーを持つリポジトリが apm package として配り、どれを取るかは `apm.yml` が持つ。**サーバー名も URL も各 package の `mcp.json` が持つ**ので、ここには写さない。
 
 **global に載せるのは wiki だけ**。wiki は [agents/AGENTS.md](agents/AGENTS.md) がセッションを問わず引かせる1次ソースで、リポジトリの外で始めたセッションからも引ける必要がある。
 
 [boykush/adr](https://github.com/boykush/adr) は `boykush` 配下のリポジトリに横断する決定の置き場で、適用範囲も `boykush` 配下と明記している。一方 dotfiles はこのマシンの全セッションに効き、`boykush` 配下以外のリポジトリにも及ぶので、adr を扱うときは**範囲外へ決定を持ち込まないよう注意する**。global に載せていないのはこのためで、`adr` は必要なリポジトリが自分の `apm.yml` で宣言する。
 
-### プラグイン
+### 外から来る skill
 
-外から来る plugin は apm だけで宣言し、Claude Code の `enabledPlugins`（[claude-code/settings.json](claude-code/settings.json)）には書かない。あれは Claude Code にしか効かず、入っている版もアプリの runtime しか知らないので、宣言からは何が効いているか分からない。
+`apm.yml` だけで宣言し、Claude Code の `enabledPlugins`（[claude-code/settings.json](claude-code/settings.json)）には書かない。あれは Claude Code にしか効かず、入っている版もアプリの runtime しか知らないので、宣言からは何が効いているか分からない。
 
-展開先は skill が `~/.claude/skills/<name>` と `~/.agents/skills/<name>`（Codex の user scope は `$HOME/.agents/skills`）、command が `~/.claude/commands/<name>.md`。**command は Codex へ届かない**（apm から見て Claude Code は skill も command も native だが、Codex は skill だけ）。
+**command は Codex へ届かない**（apm から見て Claude Code は skill も command も native だが、Codex は skill だけ）ので、両方で使うものは skill にする。
 
-Codex にも同じ plugin を marketplace から入れる口が `~/.codex/config.toml` にあり、**このファイルは dotfiles の管理外**なので、apm で配るものは向こうで無効化する。二重に有効だと同じ `~/.agents/skills/<name>` をプラグインと apm が取り合う。
+Codex にも plugin を marketplace から入れる口が `~/.codex/config.toml` にあり、**そちらの plugin の宣言は dotfiles の管理外**なので、apm で配るものは向こうで無効化する。
 
-クライアントが自分で同梱するものは宣言しない。Claude Code はバイナリに `anthropic-skills`（docx / pdf / pptx / xlsx / claude-api ほか）を、Codex は `~/.codex/skills/.system`（skill-creator / skill-installer / plugin-creator / openai-docs / imagegen）を持つ。Codex では system の `skill-creator` と apm の `skill-creator` が同名で並ぶが、Codex は同名を統合せず両方見せる仕様で、プラグイン経由だった移行前と同じ状態になる。
+クライアントが自分で用意するものは宣言しない。`skill-creator` は、Claude Code には claude.ai のアカウントから同期され、Codex は `~/.codex/skills/.system` に同梱している。
 
 ### 自前の skill
 
-`.apm/skills/` に置き、[apm/apm.yml](apm/apm.yml) が `~/dotfiles/...` の path で引く。使うのはこのマシンの user scope だけなので、plugin にも版の tag にもしない。ほかの repo から引きたくなったら、そのとき plugin にする。
+`.apm/skills/` に置き、`apm install` が外から来るものと同じ生成先へ配る。使うのはこのマシンの user scope だけなので、plugin にも版の tag にもしない。ほかの repo から引きたくなったら、そのとき plugin にする。
 
 `doc-refactor` がここにあるのは、[agents/AGENTS.md](agents/AGENTS.md) が名指しして従わせる skill で、直す理由が同じところで生まれるため。command ではなく skill にしてあるのは、command が Codex へ届かないため。
 
-### 適用
+### 更新
+
+`.claude/skills`・`.agents/skills`・`.mcp.json`・`.codex/config.toml`・`apm.lock.yaml` は生成物なので、手で直さない。`apm.yml` か `.apm/` を変えたら作り直して、同じコミットに入れる。
 
 ```bash
-mise run apm:apply
+apm install
 ```
 
-`apm install -g` が走り、MCP サーバーは Claude Code が `~/.claude.json`・Codex が `~/.codex/config.toml`、skill は `~/.claude/skills` と `~/.agents/skills`、command は `~/.claude/commands` に入る。どれもアプリ状態なので dotfiles では管理せず、apm に書かせる。`~/.apm/apm.lock.yaml` も同様にマシン側に残す（symlink 越しでも apm が書けることは確認済みなので、pin をマシン間で共有したくなったら `[dotfiles]` に足せる）。
+依存の更新 PR では、[renovate-runner](https://github.com/boykush/renovate-runner) の共通の設定が同じコミットで作り直す。
 
-`~/.apm` 自体を symlink にすると apm が `Refusing symlinked lifecycle lock path` で起動を拒否するため、張るのは `~/.apm/apm.yml` だけ。
+symlink なので、`~/.claude/skills` の側で編集すると、`~/dotfiles` の生成物が変わる。戻すかコミットするまで、自動の取り込みは止まる（[main の変更が反映されるまで](#main-の変更が反映されるまで)）。
 
-依存は SHA で pin する。ref を省くと apm が `1 dependency unpinned` と警告し、`#main` では Renovate に上げる値が無い。main の HEAD への追従は [renovate-runner](https://github.com/boykush/renovate-runner) の `config.js` にあるグローバルな customManager が digest 更新として運ぶ。digest だけの更新には日時が渡らないので、`minimumReleaseAge` は効かない。PR がマージされても手元の展開は動かないので、`mise run apm:apply` を回して初めて新しい commit の定義になる。
+マージされれば、skill は各マシンが main を取り込んだ時点で、MCP サーバーは続く `[dotfiles]` の適用で効く。skill を増減するときは `[dotfiles]` の行も揃える。MCP サーバーを減らすときは、merge が消えたキーを消さないので、各マシンで `claude mcp remove -s user <name>` と `codex mcp remove <name>` を実行する。
+
+依存は SHA で pin する。ref を省くと apm が `1 dependency unpinned` と警告し、`#main` では Renovate に上げる値が無い。更新の追い方と待機日数も renovate-runner の `config.js` が持つ。
 
 ### project scope との関係
 
@@ -118,7 +122,7 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ### main の変更が反映されるまで
 
-LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的に main を取り込み、新しいコミットがあれば適用する。間隔は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。`~/dotfiles` が main 以外のブランチにいるか、未コミットの変更があるときは何もしない。失敗すると通知を出す。ログは `~/Library/Logs/dotfiles-sync.log`。
+LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的に main を取り込み、新しいコミットがあれば適用する。間隔は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。`~/dotfiles` が main 以外のブランチにいるか、未コミットの変更があるときは何もせず、取り込めていない更新があれば通知する。失敗したときも通知を出す。ログは `~/Library/Logs/dotfiles-sync.log`。
 
 次は自動では反映されない。
 

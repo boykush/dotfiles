@@ -12,25 +12,36 @@ notify() {
     /usr/bin/osascript -e 'on run a' -e 'display notification (item 2 of a) with title (item 1 of a)' -e 'end run' "$1" "$2" >/dev/null 2>&1
 }
 
-# 同じコミットの失敗は、再試行のたびには通知しない。
-fail() {
-    log "failed: $1"
-    [[ "$(cat "$state/notified" 2>/dev/null)" == "$2" ]] && exit 1
-    printf '%s\n' "$2" > "$state/notified"
-    notify "dotfiles の自動適用に失敗" "$1"
-    exit 1
+# 同じ知らせは、再試行のたびには出さない。$1 は知らせの種類とコミット。
+notify_once() {
+    [[ "$(cat "$state/notified" 2>/dev/null)" == "$1" ]] && return
+    printf '%s\n' "$1" > "$state/notified"
+    notify "$2" "$3"
 }
 
-# 手元で作業中の checkout には触らない。
-if [[ "$(git branch --show-current)" != main || -n "$(git status --porcelain)" ]]; then
-    log "skipped: $repo is not a clean main"
-    exit 0
-fi
+fail() {
+    log "failed: $1"
+    notify_once "failed $2" "dotfiles の自動適用に失敗" "$1"
+    exit 1
+}
 
 export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=10"
 # オフラインは異常ではないので、次回に任せる。
 git fetch -q origin main || { log "skipped: fetch failed"; exit 0; }
 target="$(git rev-parse origin/main)"
+
+# 手元で作業中の checkout には触らない。symlink 越しの編集でもここで止まり、
+# 黙っていると気づけないので、取り込めていない更新があれば知らせる。
+blocked=""
+[[ -n "$(git status --porcelain)" ]] && blocked="未コミットの変更があります"
+[[ "$(git branch --show-current)" != main ]] && blocked="main 以外のブランチにいます"
+if [[ -n "$blocked" ]]; then
+    log "skipped: $repo is not a clean main"
+    [[ "$(cat "$state/applied" 2>/dev/null)" == "$target" ]] ||
+        notify_once "blocked $target" "dotfiles の更新を取り込めていません" "~/dotfiles: $blocked"
+    exit 0
+fi
+
 git merge -q --ff-only origin/main || fail "~/dotfiles を main に早送りできません" "$target"
 [[ "$(cat "$state/applied" 2>/dev/null)" == "$target" ]] && exit 0
 
