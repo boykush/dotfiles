@@ -9,20 +9,6 @@
   "enabledMcpjsonServers": [
     "scraps"
   ],
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/session-sync.sh",
-            "timeout": 20
-          }
-        ]
-      }
-    ]
-  },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh"
