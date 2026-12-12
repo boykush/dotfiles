@@ -103,20 +103,6 @@ autohide = true
 [bootstrap.macos.defaults."com.apple.inputmethod.Kotoeri"]
 JIMPrefLiveConversionKey = false
 
-# main の変更を自動で取り込む。毎回適用し、アプリ側で変えた宣言済みの設定も戻すので、間隔は短くしすぎない。
-# packages は起動中のアプリを差し替えうるので外す。LaunchAgent は自分自身を止めうるので外す。
-# 手で直す機会が無いので、宣言とぶつかる既存ファイルは --force-dotfiles で置き換える。
-[bootstrap.macos.launchd.agents.dotfiles-sync]
-program = "~/dotfiles/bin/mise"
-args = ["bootstrap", "--yes", "--force-dotfiles", "--only", "repos,dotfiles,macos-defaults,tools"]
-# 再起動後は ssh-agent に鍵が無く SSH では取得できない。公開リポジトリなので、ここだけ HTTPS に読み替える。
-environment = { GIT_CONFIG_COUNT = "1", GIT_CONFIG_KEY_0 = "url.https://github.com/.insteadOf", GIT_CONFIG_VALUE_0 = "git@github.com:" }
-run_at_load = true
-start_interval = 3600
-process_type = "Background"
-stdout_path = "~/Library/Logs/dotfiles-sync.log"
-stderr_path = "~/Library/Logs/dotfiles-sync.log"
-
 # hidutil の割り当ては再起動で消えるので、ログインのたびに入れ直す。
 [bootstrap.macos.launchd.agents.macos-keyboard]
 program = "~/dotfiles/bin/mise"
@@ -201,7 +187,7 @@ eval "$(mise activate zsh)"''' }
 "~/.config/helix"   = "~/dotfiles/helix"
 # ~/.claude 配下（Claude Code）
 # settings.json だけは merge。Claude Code（CLI / デスクトップアプリ）が設定変更のたびに書き換えるため、
-# symlink だと書き込みがリポジトリを dirty にし、copy だと自動適用のたびにプラグインなど
+# symlink だと書き込みがリポジトリを dirty にし、copy だと適用のたびにプラグインなど
 # マシン側だけの設定が消える。
 "~/.claude/settings.json/shared" = { source = "~/dotfiles/claude-code/settings.json", merge = true, format = "json" }
 "~/.claude/statusline.sh" = "~/dotfiles/claude-code/statusline.sh"
@@ -227,6 +213,8 @@ eval "$(mise activate zsh)"''' }
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard.plist" = { mode = "absent" }
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard-attach.plist" = { mode = "absent" }
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.hjkl-arrows.plist" = { mode = "absent" }
+# 定期的に main を取り込んでいた LaunchAgent をやめたので消す。これも全マシンに行き渡ったら消す。
+"~/Library/LaunchAgents/dev.mise.dotfiles-sync.plist" = { mode = "absent" }
 # Chrome の見た目。Preferences は Chrome 自身も書くので、merge で宣言したキーだけを持つ。
 # Chrome は終了時に手元の値で上書きするため、適用は Chrome を終了してから行う。
 # プロファイルはマシンごとに数が違う。無いものは先に作られ、その名前のプロファイルを足したときに効く。
