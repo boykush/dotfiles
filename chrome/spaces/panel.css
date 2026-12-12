@@ -3,10 +3,14 @@
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13px system-ui; color: var(--fg);
   background: light-dark(hsl(var(--hue) 45% 92%), hsl(var(--hue) 22% 17%)); transition: background .2s; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 10px 6px; }
-nav button { min-width: 64px; max-width: 100%; padding: 7px 12px; border-radius: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .6; }
-nav button:hover { background: var(--hover); }
-nav button[aria-pressed=true] { background: var(--on); opacity: 1; font-weight: 600; }
+h1 { margin: 0; padding: 14px 18px 8px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+h1:empty, nav:empty { display: none; }
+nav { display: flex; gap: 2px; padding: 8px; overflow-x: auto; border-top: 1px solid var(--hover); }
+nav button { flex: 0 1 34px; min-width: 20px; height: 34px; padding: 0; border-radius: 8px; font-size: 17px; opacity: .55; }
+nav button:first-child { margin-left: auto; }
+nav button:last-child { margin-right: auto; }
+nav button:hover { background: var(--hover); opacity: 1; }
+nav button[aria-pressed=true] { background: var(--on); opacity: 1; box-shadow: inset 0 0 0 1px light-dark(#0003, #fff5); }
 main { flex: 1; overflow-y: auto; padding: 4px 10px 12px; }
 #favorites { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-bottom: 10px; }
 #favorites .row { justify-content: center; height: 42px; background: var(--hover); }
