@@ -61,7 +61,7 @@ cd ~/dotfiles
 
 Codex にも同じ plugin を marketplace から入れる口が `~/.codex/config.toml` にあり、**このファイルは dotfiles の管理外**なので、apm で配るものは向こうで無効化する。二重に有効だと同じ `~/.agents/skills/<name>` をプラグインと apm が取り合う。
 
-クライアントが自分で同梱するものは宣言しない。Claude Code はバイナリに `anthropic-skills`（docx / pdf / pptx / xlsx / claude-api ほか）を、Codex は `~/.codex/skills/.system`（skill-creator / skill-installer / plugin-creator / openai-docs / imagegen）を持つ。Codex では system の `skill-creator` と apm の `skill-creator` が同名で並ぶが、Codex は同名を統合せず両方見せる仕様で、プラグイン経由だった移行前と同じ状態になる。
+クライアントが自分で同梱するものは宣言しない。Claude Code はバイナリに `anthropic-skills`（docx / pdf / pptx / xlsx / claude-api ほか）を、Codex は `~/.codex/skills/.system`（skill-creator / skill-installer / plugin-creator / openai-docs / imagegen）を持つ。Claude の `skill-creator` は claude.ai のアカウントから `~/.claude/skills/synced` に同期される。
 
 ### 自前の skill
 
