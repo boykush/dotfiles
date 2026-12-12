@@ -122,12 +122,17 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ### main の変更が反映されるまで
 
-LaunchAgent の [macos/bin/dotfiles-sync](macos/bin/dotfiles-sync) が定期的に main を取り込み、新しいコミットがあれば適用する。間隔は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。`~/dotfiles` が main 以外のブランチにいるか、未コミットの変更があるときは何もせず、取り込めていない更新があれば通知する。失敗したときも通知を出す。ログは `~/Library/Logs/dotfiles-sync.log`。
+LaunchAgent `dotfiles-sync` が `mise bootstrap` を定期的に流し、main を取り込んで適用する。間隔と対象は `mise/config.toml` の `[bootstrap.macos.launchd.agents.dotfiles-sync]` が持つ。失敗しても通知はせず、次の回に再試行する。
+
+- `~/dotfiles` に未コミットの変更がある間は、取り込みも適用も止まる
+- main 以外のブランチにいると main に切り替わるので、ブランチでの作業は worktree で行う
+- 宣言とぶつかる既存ファイルは、退避せずに置き換える
+- アプリ側で変えた設定のうち、宣言済みのものは次の回に宣言の値へ戻る
 
 次は自動では反映されない。
 
 - `[bootstrap.packages]` の変更: `./bin/mise bootstrap` を手で実行する
-- LaunchAgent の変更: 通知が出たら `./bin/mise bootstrap macos launchd-agents apply` を手で実行する（`dotfiles-sync` 自身も LaunchAgent なので、自分を止めうる適用はしない）
+- LaunchAgent の変更: `./bin/mise bootstrap macos launchd-agents apply` を手で実行する（`dotfiles-sync` 自身も LaunchAgent なので、自分を止めうる適用はしない）
 - Chrome の見た目: Chrome の起動中に適用された分は終了時に消えるので、[Chrome](#chrome) の手順で適用し直す
 - Spaces パネルの `manifest.json` と `background.js`: `chrome://extensions` で再読み込みする
 
