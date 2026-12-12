@@ -43,16 +43,17 @@ const text = (className, textContent) => Object.assign(document.createElement("d
 export const heading = (content) => text("folder", content);
 const note = (content) => text("note", content);
 
-export const findPull = (url, tabs) => tabs.find((tab) => {
+export const findPulls = (url, tabs) => tabs.filter((tab) => {
   const current = tab.pendingUrl || tab.url || "";
   return current.startsWith(url) && !/^\d/.test(current.slice(url.length));
 });
 
 function pullRow({ url, title, ref }, tabs, { onOpen, onClose }) {
-  const tab = findPull(url, tabs);
+  const open = findPulls(url, tabs);
+  const tab = open.find((t) => t.active) ?? open[0];
   const el = row(title, url, tab, {
     onOpen: () => onOpen(url),
-    onClose: () => onClose(tab.id),
+    onClose: () => onClose(url),
   });
   const meta = document.createElement("span");
   meta.className = "meta";
