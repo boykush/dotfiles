@@ -112,6 +112,43 @@ process_type = "Background"
 stdout_path = "~/Library/Logs/dotfiles-sync.log"
 stderr_path = "~/Library/Logs/dotfiles-sync.log"
 
+# hidutil の割り当ては再起動で消えるので、ログインのたびに入れ直す。
+[bootstrap.macos.launchd.agents.macos-keyboard]
+program = "~/dotfiles/bin/mise"
+args = ["run", "macos:keyboard"]
+# 未導入ツールの自動インストールを待つと、割り当てがその間ずっと入らないため止める。
+environment = { MISE_TASK_RUN_AUTO_INSTALL = "false" }
+run_at_load = true
+process_type = "Background"
+stdout_path = "~/Library/Logs/macos-keyboard.log"
+stderr_path = "~/Library/Logs/macos-keyboard.log"
+
+# 割り当てはデバイス単位で、外付けキーボードを繋ぎ直しても消えるので、接続のたびに入れ直す。
+[bootstrap.macos.launchd.agents.macos-keyboard-attach]
+program = "/usr/bin/swift"
+args = ["{{env.HOME}}/dotfiles/macos/bin/keyboard-attach.swift"]
+process_type = "Background"
+stdout_path = "~/Library/Logs/macos-keyboard-attach.log"
+stderr_path = "~/Library/Logs/macos-keyboard-attach.log"
+
+# VendorID / ProductID は macos/external-keyboard.json の matching と揃える。
+[bootstrap.macos.launchd.agents.macos-keyboard-attach.launch_events."com.apple.iokit.matching".external-keyboard]
+IOProviderClass = "IOHIDDevice"
+VendorID = 1241
+ProductID = 1111
+PrimaryUsagePage = 1
+PrimaryUsage = 6
+IOMatchLaunchStream = true
+
+# Control + hjkl を矢印キーにする。hidutil はキーの組み合わせを扱えないので常駐させる。
+[bootstrap.macos.launchd.agents.hjkl-arrows]
+program = "~/dotfiles/macos/bin/hjkl-arrows"
+run_at_load = true
+keep_alive = true
+process_type = "Interactive"
+stdout_path = "~/Library/Logs/hjkl-arrows.log"
+stderr_path = "~/Library/Logs/hjkl-arrows.log"
+
 [shell_alias]
 cat = "bat"
 vi = "hx"
@@ -176,13 +213,10 @@ eval "$(mise activate zsh)"''' }
 # ~/.codex/config.toml はここで管理しない。Codex 自身が同じファイルを読み書きして再整形するため、
 # block-edit だとアプリの追記がマーカー内側に入り込んで次の apply で消え、`codex mcp add` は
 # マーカー行ごと落として重複定義を作る（どちらも再現確認済み）。戻すなら block-edit 以外の手段で。
-# ログイン時に `mise run macos:keyboard` を流す LaunchAgent（hidutil の割り当ては再起動で消えるため）。
-# symlink ではなく copy にする。launchd は所有者・パーミッションを満たす実ファイルを前提とするため。
-"~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard.plist" = { source = "~/dotfiles/macos/launchagents/com.github.boykush.dotfiles.macos-keyboard.plist", mode = "copy" }
-# 外付けキーボードの接続時に同じタスクを流す LaunchAgent（デバイスが作り直されると割り当てが消えるため）。
-"~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard-attach.plist" = { source = "~/dotfiles/macos/launchagents/com.github.boykush.dotfiles.macos-keyboard-attach.plist", mode = "copy" }
-# 右 Control + hjkl を矢印キーにする常駐プロセス（hidutil はキーの組み合わせを扱えないため）。
-"~/Library/LaunchAgents/com.github.boykush.dotfiles.hjkl-arrows.plist" = { source = "~/dotfiles/macos/launchagents/com.github.boykush.dotfiles.hjkl-arrows.plist", mode = "copy" }
+# [bootstrap.macos.launchd.agents] へ移す前の plist を消す。全マシンに行き渡ったら、この3行も消す。
+"~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard.plist" = { mode = "absent" }
+"~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard-attach.plist" = { mode = "absent" }
+"~/Library/LaunchAgents/com.github.boykush.dotfiles.hjkl-arrows.plist" = { mode = "absent" }
 # Chrome の見た目。Preferences は Chrome 自身も書くので、merge で宣言したキーだけを持つ。
 # Chrome は終了時に手元の値で上書きするため、適用は Chrome を終了してから行う。
 # プロファイルはマシンごとに数が違う。無いものは先に作られ、その名前のプロファイルを足したときに効く。

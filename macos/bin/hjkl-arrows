@@ -1,0 +1,11 @@
+#!/bin/bash
+# アクセシビリティの許可はバイナリ単位で付くので、swift で毎回解釈せずビルドして使う。
+# ビルドし直すと許可も取り直しになるため、ソースが変わったときだけにする。
+set -euo pipefail
+src="$HOME/dotfiles/macos/bin/hjkl-arrows.swift"
+bin="$HOME/.local/bin/hjkl-arrows"
+if [[ ! -x "$bin" || "$src" -nt "$bin" ]]; then
+    mkdir -p "$(dirname "$bin")"
+    /usr/bin/swiftc -O -o "$bin" "$src"
+fi
+exec "$bin"
