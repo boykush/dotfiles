@@ -55,7 +55,7 @@ NPM_CONFIG_REGISTRY = "https://npm.flatt.tech/"
 "aqua:sxyazi/yazi" = "26.9.1"
 "aqua:anthropics/claude-code" = "2.1.340"
 # aqua registry に無いので github backend。mise が release の artifact attestation と
-# SLSA provenance を検証して入れる。apm/ の生成物（skill と MCP サーバーの定義）を作る役。
+# SLSA provenance を検証して入れる。apm.yml から skill と MCP サーバーの定義を作る役。
 "github:microsoft/apm" = "0.40.0"
 "aqua:tmux/tmux-builds" = "3.8"
 
@@ -206,18 +206,18 @@ eval "$(mise activate zsh)"''' }
 "~/.claude/CLAUDE.md" = "~/dotfiles/agents/AGENTS.md"
 "~/.codex/AGENTS.md"  = "~/dotfiles/agents/AGENTS.md"
 # skill は directory ごと張る。SKILL.md だけの symlink を Codex は読まない。
-# 自前のものは実体を、外から来るものは apm が apm/ に書き出した生成物を指す。
-"~/.claude/skills/doc-refactor" = "~/dotfiles/.apm/skills/doc-refactor"
-"~/.agents/skills/doc-refactor" = "~/dotfiles/.apm/skills/doc-refactor"
-"~/.claude/skills/essential-thinking" = "~/dotfiles/.apm/skills/essential-thinking"
-"~/.agents/skills/essential-thinking" = "~/dotfiles/.apm/skills/essential-thinking"
-"~/.claude/skills/bookmark" = "~/dotfiles/apm/.claude/skills/bookmark"
-"~/.agents/skills/bookmark" = "~/dotfiles/apm/.agents/skills/bookmark"
+# 指す先は、apm.yml と .apm/ から apm install が書き出した生成物。
+"~/.claude/skills/doc-refactor" = "~/dotfiles/.claude/skills/doc-refactor"
+"~/.agents/skills/doc-refactor" = "~/dotfiles/.agents/skills/doc-refactor"
+"~/.claude/skills/essential-thinking" = "~/dotfiles/.claude/skills/essential-thinking"
+"~/.agents/skills/essential-thinking" = "~/dotfiles/.agents/skills/essential-thinking"
+"~/.claude/skills/bookmark" = "~/dotfiles/.claude/skills/bookmark"
+"~/.agents/skills/bookmark" = "~/dotfiles/.agents/skills/bookmark"
 # MCP サーバーも apm の生成物を指す。どちらもアプリ自身が読み書きするファイルなので、symlink や
 # block-edit にせず merge で宣言したキーだけを持つ（block-edit は Codex の再整形で壊れる）。
 # merge は消えたキーを消さないので、サーバーを減らすときは各マシンで `mcp remove` する。
-"~/.claude.json/mcp" = { source = "~/dotfiles/apm/.mcp.json", merge = true, format = "json" }
-"~/.codex/config.toml/mcp" = { source = "~/dotfiles/apm/.codex/config.toml", merge = true, format = "toml" }
+"~/.claude.json/mcp" = { source = "~/dotfiles/.mcp.json", merge = true, format = "json" }
+"~/.codex/config.toml/mcp" = { source = "~/dotfiles/.codex/config.toml", merge = true, format = "toml" }
 # [bootstrap.macos.launchd.agents] へ移す前の plist を消す。全マシンに行き渡ったら、この3行も消す。
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard.plist" = { mode = "absent" }
 "~/Library/LaunchAgents/com.github.boykush.dotfiles.macos-keyboard-attach.plist" = { mode = "absent" }

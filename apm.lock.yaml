@@ -42,6 +42,42 @@ deployments:
   active_owner: boykush/wiki/plugins/wiki-remote
   content_hash: sha256:3f7423188ea05b2bddb2b8fde07573af3f28209321116e163ffab537f15618b9
 - kind: project-relative
+  target: claude
+  value: .claude/skills/doc-refactor
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/doc-refactor/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:1b470ef41fdeef3906055dbc14814c1e748cad65e009b5ac80a807459875ce48
+- kind: project-relative
+  target: claude
+  value: .claude/skills/essential-thinking
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/essential-thinking/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5272a4224a7e34c31a000420b5ebca7eb0b2184d81a75eca6bda13dbd3baf040
+- kind: project-relative
   target: codex
   value: .agents/skills/bookmark
   runtime: null
@@ -59,6 +95,42 @@ deployments:
   - boykush/wiki/plugins/wiki-remote
   active_owner: boykush/wiki/plugins/wiki-remote
   content_hash: sha256:3f7423188ea05b2bddb2b8fde07573af3f28209321116e163ffab537f15618b9
+- kind: project-relative
+  target: codex
+  value: .agents/skills/doc-refactor
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/doc-refactor/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:1b470ef41fdeef3906055dbc14814c1e748cad65e009b5ac80a807459875ce48
+- kind: project-relative
+  target: codex
+  value: .agents/skills/essential-thinking
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/essential-thinking/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5272a4224a7e34c31a000420b5ebca7eb0b2184d81a75eca6bda13dbd3baf040
 - kind: uri
   target: mcp
   value: scraps
@@ -92,3 +164,17 @@ mcp_target_servers:
   - scraps
 mcp_config_provenance:
   scraps: wiki-remote
+local_deployed_files:
+- .agents/skills/doc-refactor
+- .agents/skills/doc-refactor/SKILL.md
+- .agents/skills/essential-thinking
+- .agents/skills/essential-thinking/SKILL.md
+- .claude/skills/doc-refactor
+- .claude/skills/doc-refactor/SKILL.md
+- .claude/skills/essential-thinking
+- .claude/skills/essential-thinking/SKILL.md
+local_deployed_file_hashes:
+  .agents/skills/doc-refactor/SKILL.md: sha256:1b470ef41fdeef3906055dbc14814c1e748cad65e009b5ac80a807459875ce48
+  .agents/skills/essential-thinking/SKILL.md: sha256:5272a4224a7e34c31a000420b5ebca7eb0b2184d81a75eca6bda13dbd3baf040
+  .claude/skills/doc-refactor/SKILL.md: sha256:1b470ef41fdeef3906055dbc14814c1e748cad65e009b5ac80a807459875ce48
+  .claude/skills/essential-thinking/SKILL.md: sha256:5272a4224a7e34c31a000420b5ebca7eb0b2184d81a75eca6bda13dbd3baf040

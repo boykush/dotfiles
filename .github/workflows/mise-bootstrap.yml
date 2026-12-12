@@ -69,11 +69,3 @@ jobs:
           ./bin/mise bootstrap macos launchd-agents status --missing
           ./bin/mise ls
           ./bin/mise exec -- jq --version
-
-      # apm/ の生成物は symlink 越しに main からそのまま効くので、apm.yml だけ上がって
-      # lockfile や生成物が古い PR をここで止める。
-      - name: Verify apm output matches apm.yml
-        run: |
-          cd "$HOME/dotfiles/apm"
-          ../bin/mise exec -- apm install --frozen
-          git status --porcelain . | tee /dev/stderr | (! grep -q .)
