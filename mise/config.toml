@@ -66,7 +66,8 @@ NPM_CONFIG_REGISTRY = "https://npm.flatt.tech/"
 # cask はバージョンを名前で表現し、GUI アプリは自身で自動更新するため latest 固定でよい
 # （フォントも cask 追従で足りる）。
 [bootstrap.packages]
-"brew-cask:arc"     = "latest"
+# 手で入れた Chrome が既にあるマシンがあるので adopt で引き取る（理由は下の chatgpt と同じ）。
+"brew-cask:google-chrome" = { version = "latest", adopt = true }
 # Codex を動かすデスクトップアプリ。ChatGPT.app の名前で配られるので cask も chatgpt になる。
 # adopt は、mise が入れた記録の無い ChatGPT.app が既にあるとき、それを差し替えさせないため。
 # 指定しないと brew-cask は警告だけで置き換え、macOS の Privacy & Security の許可が外れうる。

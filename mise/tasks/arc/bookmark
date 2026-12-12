@@ -1,0 +1,114 @@
+#!/usr/bin/python3
+#MISE description="Add exported Arc Spaces to a Chrome profile's bookmarks bar, one folder per Space"
+import json
+import subprocess
+import sys
+import time
+from html.parser import HTMLParser
+from pathlib import Path
+
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+DATA = Path.home() / "Library/Application Support/Google/Chrome"
+
+
+class Bookmarks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.root = {"title": "", "children": []}
+        self.stack, self.folder, self.text = [self.root], self.root, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "dl":
+            self.stack.append(self.folder)
+        elif tag in ("h3", "a"):
+            self.text = {"title": "", "url": dict(attrs)["href"]} if tag == "a" else {"title": "", "children": []}
+            self.stack[-1]["children"].append(self.text)
+            if tag == "h3":
+                self.folder = self.text
+
+    def handle_endtag(self, tag):
+        if tag == "dl":
+            self.stack.pop()
+        elif tag in ("h3", "a"):
+            self.text = None
+
+    def handle_data(self, data):
+        if self.text is not None:
+            self.text["title"] += data
+
+
+def quote(text):
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def statements(node, parent="bookmarks bar", depth=0):
+    # 作成先を `make new … at <folder>` で渡すと Chrome 159 はクラッシュする。必ず tell で渡す。
+    if "url" in node:
+        yield f"tell {parent} to make new bookmark item with properties {{title:{quote(node['title'])}, URL:{quote(node['url'])}}}"
+        return
+    name = f"folder{depth}"
+    yield f"tell {parent} to set {name} to make new bookmark folder with properties {{title:{quote(node['title'])}}}"
+    for child in node["children"]:
+        yield from statements(child, name, depth + 1)
+
+
+def chrome(*lines):
+    script = "\n".join(['tell application "Google Chrome"', *lines, "end tell"])
+    result = subprocess.run(["osascript", "-"], input=script, capture_output=True, text=True)
+    if result.returncode:
+        sys.exit(f"Chrome scripting failed: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def running():
+    return subprocess.run(["pgrep", "-x", "Google Chrome"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def wait(condition, message, seconds=20):
+    for _ in range(seconds):
+        if condition():
+            return
+        time.sleep(1)
+    sys.exit(message)
+
+
+def saved(profile, title):
+    try:
+        bar = json.loads((DATA / profile / "Bookmarks").read_text(encoding="utf-8"))["roots"]["bookmark_bar"]
+    except FileNotFoundError:
+        return False
+    return any(child["name"] == title for child in bar["children"])
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit('Usage: arc:bookmark PROFILE_DIRECTORY FILE... (e.g. arc:bookmark "Profile 1" ~/Documents/arc-export/02-Work.html)')
+    profile = sys.argv[1]
+    if not (DATA / profile).is_dir():
+        sys.exit(f"Chrome profile not found: {DATA / profile}")
+    spaces = []
+    for file in sys.argv[2:]:
+        parser = Bookmarks()
+        parser.feed(Path(file).expanduser().read_text(encoding="utf-8"))
+        spaces += parser.root["children"]
+    # 登録先は最後に使ったプロファイルになるので、対象だけが開いた状態を作る。
+    if running():
+        sys.exit("Quit Chrome first.")
+
+    subprocess.Popen([CHROME, f"--profile-directory={profile}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(8)
+    if chrome("count windows") != "1":
+        sys.exit("Expected only the target profile's window; nothing was added.")
+    for space in spaces:
+        title = space["title"]
+        if chrome(f"(title of bookmark folders of bookmarks bar) contains {quote(title)}") == "true":
+            print(f"Skipped {title}: already in {profile}")
+            continue
+        chrome(*statements(space))
+        wait(lambda: saved(profile, title), f"{title} was not saved to {profile}; check the other profiles.")
+        print(f"Added {title} to {profile}")
+    chrome("quit")
+    wait(lambda: not running(), "Chrome did not quit.")
+
+
+main()
