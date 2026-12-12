@@ -3,8 +3,17 @@
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13px system-ui; color: var(--fg);
   background: light-dark(hsl(var(--hue) 45% 92%), hsl(var(--hue) 22% 17%)); transition: background .2s; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-h1 { margin: 0; padding: 14px 18px 8px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-h1:empty, nav:empty { display: none; }
+[hidden], nav:empty, #current:empty { display: none !important; }
+h1 { margin: 0; padding: 8px 10px 4px; font-size: 15px; }
+#current { max-width: 100%; padding: 6px 8px; border-radius: 8px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#current:hover, #editor button:hover { background: var(--hover); }
+#editor { padding: 4px 10px 10px; border-bottom: 1px solid var(--hover); }
+#editor .fields { display: flex; gap: 6px; }
+#editor input { min-width: 0; flex: 1; height: 32px; padding: 0 8px; font: inherit; color: inherit; background: var(--on); border: 1px solid var(--hover); border-radius: 8px; }
+#editor input[name=emoji] { flex: 0 0 40px; padding: 0; text-align: center; font-size: 17px; }
+#editor button { padding: 0 10px; border-radius: 8px; }
+#emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); margin-top: 8px; }
+#emojis button { height: 32px; padding: 0; font-size: 17px; }
 nav { display: flex; gap: 2px; padding: 8px; overflow-x: auto; border-top: 1px solid var(--hover); }
 nav button { flex: 0 1 34px; min-width: 20px; height: 34px; padding: 0; border-radius: 8px; font-size: 17px; opacity: .55; }
 nav button:first-child { margin-left: auto; }
