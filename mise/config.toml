@@ -56,7 +56,7 @@ NPM_CONFIG_REGISTRY = "https://npm.flatt.tech/"
 "aqua:anthropics/claude-code" = "2.1.341"
 # aqua registry に無いので github backend。mise が release の artifact attestation と
 # SLSA provenance を検証して入れる。apm.yml から skill と MCP サーバーの定義を作る役。
-"github:microsoft/apm" = "0.40.0"
+"github:microsoft/apm" = "0.40.1"
 "aqua:tmux/tmux-builds" = "3.8"
 
 # GUI アプリ・フォントを brew-cask backend で宣言的に管理する。`[tools]` と違い自動では入らず、
