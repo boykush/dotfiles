@@ -1,19 +1,33 @@
 #!/bin/bash
 
-# UserPromptSubmit hook: 今のブランチの PR がマージ・クローズ済みなら、その事実を会話に差し込む。
-# マージは会話の外で起きるので、Claude が前に見た open のまま扱い続けるのを防ぐ。open なら何も出さない。
+# UserPromptSubmit hook: この会話に出てきた PR のうち、マージ・クローズされたものを会話に差し込む。
+# マージは会話の外で起きるので、Claude が前に見た open のまま扱い続けるのを防ぐ。
+# 知らせた PR は会話ごとの記録に残し、二度は引かない。open のものだけを毎回引き直す。
 
-branch=$(git branch --show-current 2>/dev/null)
-[ -n "$branch" ] || exit 0
+input=$(cat)
+session=$(jq -r '.session_id // empty' <<<"$input")
+transcript=$(jq -r '.transcript_path // empty' <<<"$input")
+[ -n "$session" ] && [ -f "$transcript" ] || exit 0
 
-pr=$(gh api "repos/{owner}/{repo}/pulls?head={owner}:${branch}&state=all&per_page=1" \
-  --jq '.[0] | select(.) | [.number, .state, (.merged_at // "")] | @tsv' 2>/dev/null)
-[ -n "$pr" ] || exit 0
+seen="${TMPDIR:-/tmp}/claude-pr-state/${session}"
+mkdir -p "${seen%/*}" && touch "$seen"
 
-IFS=$'\t' read -r number state merged_at <<<"$pr"
-if [ -n "$merged_at" ]; then
-  echo "[pr-state] ブランチ ${branch} の PR #${number} は ${merged_at} にマージ済み。このブランチに push を足さず、続きは最新の default branch から切り直す。"
-elif [ "$state" = "closed" ]; then
-  echo "[pr-state] ブランチ ${branch} の PR #${number} は未マージのままクローズ済み。"
-fi
-exit 0
+check() {
+  local url=$1 ref=${1#https://github.com/}
+  local owner=${ref%%/*} rest=${ref#*/}
+  local repo=${rest%%/*} number=${ref##*/}
+  local line
+  line=$(gh api "repos/${owner}/${repo}/pulls/${number}" \
+    --jq 'if .merged_at then "は \(.merged_at) にマージ済み" elif .state == "closed" then "は未マージのままクローズ済み" else empty end' 2>/dev/null)
+  [ -n "$line" ] || return 0
+  echo "$url" >>"$SEEN"
+  echo "[pr-state] PR ${owner}/${repo}#${number} ${line}。"
+}
+export -f check
+export SEEN=$seen
+
+out=$(grep -oE 'https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/pull/[0-9]+' "$transcript" |
+  sort -u | grep -vxFf "$seen" | xargs -P 8 -I{} bash -c 'check "$1"' _ {})
+[ -n "$out" ] || exit 0
+echo "$out"
+echo "[pr-state] これらの PR のブランチには push を足さない。続きは最新の default branch から切り直す。"
