@@ -3,7 +3,11 @@
 <meta charset="utf-8">
 <title>Spaces</title>
 <link rel="stylesheet" href="panel.css">
-<h1><button id="current" title="絵文字と名前を変える"></button></h1>
+<header>
+  <h1><button id="current" title="絵文字と名前を変える"></button></h1>
+  <button id="tidy" title="重複したタブを閉じ、サイトごとにタブグループへまとめる">🧹</button>
+</header>
+<p id="status" class="note" role="status"></p>
 <form id="editor" hidden>
   <div class="fields">
     <input name="emoji" aria-label="絵文字" placeholder="＋" autocomplete="off">

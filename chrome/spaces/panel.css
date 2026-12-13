@@ -4,7 +4,12 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13
   background: light-dark(hsl(var(--hue) 45% 92%), hsl(var(--hue) 22% 17%)); transition: background .2s; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 [hidden], nav:empty, #current:empty { display: none !important; }
-h1 { margin: 0; padding: 8px 10px 4px; font-size: 15px; }
+header { display: flex; align-items: center; gap: 4px; padding: 8px 10px 4px; }
+h1 { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
+#tidy { flex: none; width: 32px; height: 32px; border-radius: 8px; font-size: 16px; opacity: .7; }
+#tidy:hover { background: var(--hover); opacity: 1; }
+#status { margin: 0; padding: 0 18px; }
+#status:empty { display: none; }
 #current { max-width: 100%; padding: 6px 8px; border-radius: 8px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #current:hover, #editor button:hover { background: var(--hover); }
 #editor { padding: 4px 10px 10px; border-bottom: 1px solid var(--hover); }

@@ -51,7 +51,9 @@ export function mockChrome({ spaces, tabs = [], pins = {}, pulls, pullSpaces = {
         if (url) open = open.map((tab) => tab.id === id ? { ...tab, url } : tab);
         if (active) activate(id);
       },
-      remove: async (id) => { open = open.filter((tab) => tab.id !== id); on.onRemoved.emit(); },
+      remove: async (ids) => { open = open.filter((tab) => ![ids].flat().includes(tab.id)); on.onRemoved.emit(); },
+      group: async () => 1,
     },
+    tabGroups: { query: async () => [], update: async () => {} },
   };
 }
