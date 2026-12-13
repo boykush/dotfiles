@@ -1,5 +1,6 @@
 import { emojiButtons, findPulls, graphemes, heading, isEmoji, pullList, row, spaceButtons, splitTitle } from "./components.js";
 import { GITHUB, updatePulls } from "./github.js";
+import { planTidy } from "./tidy.js";
 
 const HUES = [220, 140, 28, 275, 335, 185];
 const $ = (id) => document.getElementById(id);
@@ -90,6 +91,24 @@ async function openPin(bookmark) {
 async function closePin(bookmark) {
   await chrome.tabs.remove((await currentPins(bookmark)).map((tab) => tab.id));
 }
+
+const bookmarksIn = (folder) => folder.children.flatMap((node) => node.url ? [node] : bookmarksIn(node));
+
+// ピンのタブは残し、同じ URL のタブを閉じてから、残りをサイトごとのタブグループにまとめる。
+async function tidy() {
+  const [{ space, tabs, pins }, groups] = await Promise.all([load(), chrome.tabGroups.query({ windowId })]);
+  const pinned = new Set((space ? bookmarksIn(space) : []).flatMap((b) => findPins(b, tabs, pins).slice(0, 1)).map((tab) => tab.id));
+  const plan = planTidy(tabs, pinned, groups);
+  if (plan.close.length) await chrome.tabs.remove(plan.close);
+  for (const { title, tabIds, groupId } of plan.group) {
+    const id = await chrome.tabs.group({ tabIds, ...(groupId ? { groupId } : { createProperties: { windowId } }) });
+    if (!groupId) await chrome.tabGroups.update(id, { title });
+  }
+  const done = [plan.close.length && `重複 ${plan.close.length} 枚を閉じました`, plan.group.length && `${plan.group.length} グループにまとめました`];
+  $("status").textContent = done.filter(Boolean).join("、") || "片付けるタブはありません";
+  setTimeout(() => { $("status").textContent = ""; }, 4000);
+}
+$("tidy").onclick = inOrder(tidy);
 
 async function render() {
   const { spaces, space, tabs, pins, pulls } = await load();
