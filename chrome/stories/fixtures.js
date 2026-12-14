@@ -42,3 +42,13 @@ export const manySpaces = {
   spaces: ["🛠️ Engineering", "🏠 私用", "👨‍👩‍👧 家族", "家計", "🇯🇵 旅行", "❤️ 趣味", "📚 読みもの", "🎮 ゲーム", "🎵 音楽", "☕ 休憩", "🌱 学習", "💰 投資"]
     .map((title, index) => space(`s${index}`, title, github, notion, figma)),
 };
+
+const hoursAgo = (hours) => Date.now() - hours * 3_600_000;
+export const archived = {
+  ...basic,
+  archived: [
+    { url: "https://github.com/example/dotfiles/pull/569", title: "パネルの操作で同じタブが増えないようにする", at: hoursAgo(0.2) },
+    { url: "https://developer.chrome.com/docs/extensions/reference/api/alarms", title: "chrome.alarms | Chrome for Developers", at: hoursAgo(3) },
+    { url: "https://github.com/example/app/issues/42", title: "ログイン後に真っ白になる", at: hoursAgo(30) },
+  ],
+};

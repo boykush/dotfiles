@@ -99,3 +99,27 @@ export function emojiButtons(onSelect) {
     return button;
   });
 }
+
+const ago = new Intl.RelativeTimeFormat("ja", { numeric: "auto" });
+function since(at, now) {
+  const minutes = Math.round((at - now) / 60_000);
+  if (minutes > -60) return ago.format(minutes, "minute");
+  if (minutes > -60 * 24) return ago.format(Math.round(minutes / 60), "hour");
+  return ago.format(Math.round(minutes / 60 / 24), "day");
+}
+
+export function hoursLabel(hours) {
+  return hours < 24 ? `${hours}時間` : `${hours / 24}日`;
+}
+
+export function archiveList(entries, now, { onOpen }) {
+  if (!entries.length) return [note("閉じたタブはまだありません")];
+  return entries.map((entry) => {
+    const el = row(entry.title, entry.url, null, { onOpen: () => onOpen(entry) });
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = since(entry.at, now);
+    el.querySelector(".title").after(meta);
+    return el;
+  });
+}

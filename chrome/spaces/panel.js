@@ -1,4 +1,5 @@
-import { emojiButtons, findPulls, graphemes, heading, isEmoji, pullList, row, spaceButtons, splitTitle } from "./components.js";
+import { archiveList, emojiButtons, hoursLabel, findPulls, graphemes, heading, isEmoji, pullList, row, spaceButtons, splitTitle } from "./components.js";
+import { DEFAULT_HOURS, HOURS } from "./archive.js";
 import { GITHUB, updatePulls } from "./github.js";
 import { planTidy } from "./tidy.js";
 
@@ -131,7 +132,30 @@ addEventListener("wheel", async (event) => {
   if (next) await selectSpace(next.id);
 }, { passive: true });
 
+const archive = $("archive");
+const hours = archive.querySelector("select");
+hours.replaceChildren(...HOURS.map((value) => new Option(hoursLabel(value), value)));
+hours.onchange = () => chrome.storage.local.set({ archiveHours: Number(hours.value) });
+$("show-archive").onclick = () => {
+  archive.hidden = !archive.hidden;
+  $("show-archive").setAttribute("aria-pressed", !archive.hidden);
+};
+
+// 開き直したものは一覧から外す。また古くなれば閉じられて戻ってくる。
+async function reopen(entry) {
+  await chrome.tabs.create({ windowId, url: entry.url });
+  const { archived } = await chrome.storage.local.get({ archived: [] });
+  await chrome.storage.local.set({ archived: archived.filter((e) => e.url !== entry.url) });
+}
+
+async function renderArchive() {
+  const { archived, archiveHours } = await chrome.storage.local.get({ archived: [], archiveHours: DEFAULT_HOURS });
+  hours.value = archiveHours;
+  $("archived").replaceChildren(...archiveList(archived, Date.now(), { onOpen: inOrder(reopen) }));
+}
+
 async function render() {
+  renderArchive();
   const { spaces, space, tabs, pins, pulls } = await load();
   $("spaces").replaceChildren(...spaceButtons(spaces, space?.id, selectSpace));
   $("spaces").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
