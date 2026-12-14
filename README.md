@@ -128,7 +128,7 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 - **mise 本体**: renovate が `min_version` と `bin/mise` の埋込版を lockstep で追従（minimum release age 付き、同じ depName なので1 PR で一括）。日常で最新にしたいときは `mise self-update`。`bin/mise` を綺麗に作り直したいときだけ手動再生成する: `mise generate bootstrap -w bin/mise`（checksum baseline も最新化される）
 - **CLI ツール**: renovate の PR で `[tools]` の版数を追従（lockfile は使わないので PR は `mise/conf.d/tools.toml` の1行差分だけ）。手動なら `mise upgrade`
 - **管理対象リポジトリ**: `mise bootstrap` の repos ステップが `~/dotfiles` を `main` へ追従。毎回 `git ls-remote` でローカル HEAD と origin/main を照合し、差分があれば `git fetch` → `checkout main` → `pull --ff-only` で更新する（dirty なら適用前に停止。push 前のローカル commit で diverge していても ff-only が失敗するだけで履歴は書き換えない）
-- **アプリが書き換える設定**: `~/.claude/settings.json` は merge なので、Claude Code（CLI / デスクトップアプリ）での設定変更はマシン側のファイルにだけ入る。宣言したキーは次の適用で宣言内容に戻り、宣言していないキーは残る。全マシンに広げたい変更は `claude-code/settings.json` に書いてコミットする
+- **アプリが書き換える設定**: `~/.claude/settings.json` は merge なので、Claude Code（CLI / デスクトップアプリ）での設定変更はマシン側のファイルにだけ入る。merge は `missing` なので、マシン側がすでに値を持つキーには触らず、無いキーだけを埋める。全マシンに広げたい変更は `claude-code/settings.json` に書いてコミットする。値を変えたキーは、すでにそのキーを持つマシンには届かないので、そのマシンで該当キーを消してから適用する
 
 ### main の変更が反映されるまで
 

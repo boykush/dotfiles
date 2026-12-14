@@ -10,7 +10,5 @@
     "scraps"
   ],
   "language": "japanese",
-  "autoMemoryEnabled": false,
-  "skipWorkflowUsageWarning": true,
-  "agentPushNotifEnabled": true
+  "autoMemoryEnabled": false
 }

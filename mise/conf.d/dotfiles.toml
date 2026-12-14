@@ -6,6 +6,7 @@ unlink_ours() { [ "$(readlink "$1")" != "$2" ] || rm "$1"; }
 unlink_ours "$HOME/.config/mise/config.toml" "$HOME/dotfiles/mise/config.toml"
 unlink_ours "$HOME/.config/mise/tasks" "$HOME/dotfiles/mise/tasks"
 unlink_ours "$HOME/.claude/statusline.sh" "$HOME/dotfiles/claude-code/statusline.sh"
+unlink_ours "$HOME/.claude/CLAUDE.md" "$HOME/dotfiles/agents/AGENTS.md"
 '''
 
 # dotfiles のシンボリックリンク定義。`[tools]` と違い自動では張られず、
@@ -41,12 +42,12 @@ eval "$(mise activate zsh)"''' }
 # ~/.claude 配下（Claude Code）
 # settings.json だけは merge。Claude Code（CLI / デスクトップアプリ）が設定変更のたびに書き換えるため、
 # symlink だと書き込みがリポジトリを dirty にし、copy だと適用のたびにプラグインなど
-# マシン側だけの設定が消える。
-"~/.claude/settings.json/shared" = { source = "~/dotfiles/claude-code/settings.json", merge = true, format = "json" }
-# エージェント共通の個人ルール。実体は agents/AGENTS.md の1本で、Claude Code が読む
-# ~/.claude/CLAUDE.md と Codex が読む ~/.codex/AGENTS.md の両方から同じファイルを指す
-# （Claude Code が AGENTS.md を読むのは project だけなので、名前を変えて2箇所に張る）。
-"~/.claude/CLAUDE.md" = "~/dotfiles/agents/AGENTS.md"
+# マシン側だけの設定が消える。missing にして、マシン側が値を持つキーには触らない。
+"~/.claude/settings.json/shared" = { source = "~/dotfiles/claude-code/settings.json", merge = "missing", format = "json" }
+# エージェント共通の個人ルール。実体は agents/AGENTS.md の1本。~/.claude/CLAUDE.md は symlink に
+# せず import の1行だけを足す。マシン側が書き込んでも、リポジトリに入らないようにするため。
+# Codex は import を読まないので symlink のまま。
+"~/.claude/CLAUDE.md/rules" = { line = "@~/dotfiles/agents/AGENTS.md" }
 "~/.codex/AGENTS.md"  = "~/dotfiles/agents/AGENTS.md"
 # skill は directory ごと張る。SKILL.md だけの symlink を Codex は読まない。
 # 指す先は、apm.yml と .apm/ から apm install が書き出した生成物。
