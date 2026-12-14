@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; --hue: 220; --fg: light-dark(#222, #eee); --hover: light-dark(#0001, #fff1); --on: light-dark(#fff, #fff3); }
+:root { overscroll-behavior-x: none; color-scheme: light dark; --hue: 220; --fg: light-dark(#222, #eee); --hover: light-dark(#0001, #fff1); --on: light-dark(#fff, #fff3); }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13px system-ui; color: var(--fg);
   background: light-dark(hsl(var(--hue) 45% 92%), hsl(var(--hue) 22% 17%)); transition: background .2s; }
