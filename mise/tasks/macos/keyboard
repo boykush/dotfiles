@@ -1,5 +1,4 @@
 #!/bin/bash
-#MISE description="Apply native key mappings to all keyboards and the external keyboard (use --dry-run to preview)"
 set -euo pipefail
 case "${1:-}" in
     ""|--dry-run) ;;
@@ -8,7 +7,7 @@ esac
 [[ $# -le 1 ]] || exit 2
 dry_run=false
 [[ "${1:-}" == --dry-run ]] && dry_run=true
-# ~/.config/mise/tasks は ~/dotfiles/mise/tasks への symlink なので、-P で実体側から辿る。
+# ~/dotfiles が symlink でも、-P で実体側から辿る。
 repo_dir="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 to_mapping='{UserKeyMapping: [.mappings[] | {HIDKeyboardModifierMappingSrc, HIDKeyboardModifierMappingDst}]}'
 

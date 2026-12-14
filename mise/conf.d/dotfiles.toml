@@ -1,20 +1,21 @@
-# 以前の ~/.config/mise/config.toml への symlink を消す。mode = "absent" はマシン側の実ファイルも
-# 消すので、この repo を指す symlink のときだけ消す。全マシンに行き渡ったら、この hook も消す。
+# 以前張っていた ~/.config/mise/config.toml と tasks の symlink を消す。mode = "absent" はマシン側の
+# 実ファイルも消すので、この repo を指す symlink のときだけ消す。全マシンに行き渡ったら、この hook も消す。
 [bootstrap.hooks]
 pre-dotfiles = '''
-f="$HOME/.config/mise/config.toml"
-[ "$(readlink "$f")" != "$HOME/dotfiles/mise/config.toml" ] || rm "$f"
+for f in config.toml tasks; do
+  [ "$(readlink "$HOME/.config/mise/$f")" != "$HOME/dotfiles/mise/$f" ] || rm "$HOME/.config/mise/$f"
+done
 '''
 
 # dotfiles のシンボリックリンク定義。`[tools]` と違い自動では張られず、
 # `mise bootstrap dotfiles apply` の明示実行時のみ適用される。値はソースパス（~ 展開あり）。
 # ディレクトリ指定はそのディレクトリごと symlink する。
 [dotfiles]
-# mise 設定自身。conf.d のファイルを1つずつ張り、config.toml は持たない。config.toml は
-# conf.d のどのファイルより後に読まれて勝つので、マシン側が conf.d に置く設定を上書きしてしまう。
+# mise 設定自身（tasks も conf.d/tasks.toml で宣言）。conf.d のファイルを1つずつ張り、config.toml は
+# 持たない。config.toml は conf.d のどのファイルより後に読まれて勝つので、マシン側が conf.d に置く設定を
+# 上書きしてしまう。
 # conf.d を丸ごと張らないのは、マシン側が置くファイルをリポジトリに入れないため。
 "~/.config/mise/conf.d" = { source = "~/dotfiles/mise/conf.d", mode = "symlink-each" }
-"~/.config/mise/tasks" = "~/dotfiles/mise/tasks"
 # ホーム直下
 # --- 対話シェル初期化（~/.zshrc）: whole-file symlink ではなく block-edit で宣言管理する ---
 # 順序が重要: activate が mise のツールを PATH に通すので必ず先頭。zoxide/starship はその後で
