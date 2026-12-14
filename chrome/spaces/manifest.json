@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spaces",
-  "version": "0.10",
+  "version": "0.11",
   "description": "ブックマークバーのフォルダを Arc の Space のように切り替え、タブを Tidy のように片付けるサイドパネル",
   "permissions": ["bookmarks", "favicon", "sidePanel", "storage", "tabGroups", "tabs"],
   "optional_host_permissions": ["https://github.com/*"],

@@ -110,12 +110,30 @@ async function tidy() {
 }
 $("tidy").onclick = inOrder(tidy);
 
+async function selectSpace(id) {
+  await chrome.storage.session.set({ [currentKey]: id });
+  await refreshPulls(MINUTE);
+}
+
+// 二本指の横スワイプで隣の Space へ。慣性で続くイベントで2つ進まないよう、途切れるまで次を受けない。
+let swipe = { dx: 0, done: false, timer: 0 };
+addEventListener("wheel", async (event) => {
+  if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+  const nav = $("spaces");
+  if (nav.contains(event.target) && nav.scrollWidth > nav.clientWidth) return;
+  clearTimeout(swipe.timer);
+  swipe.timer = setTimeout(() => { swipe = { dx: 0, done: false, timer: 0 }; }, 200);
+  swipe.dx += event.deltaX;
+  if (swipe.done || Math.abs(swipe.dx) < 60) return;
+  swipe.done = true;
+  const { spaces, space } = await load();
+  const next = spaces[spaces.indexOf(space) + Math.sign(swipe.dx)];
+  if (next) await selectSpace(next.id);
+}, { passive: true });
+
 async function render() {
   const { spaces, space, tabs, pins, pulls } = await load();
-  $("spaces").replaceChildren(...spaceButtons(spaces, space?.id, async (id) => {
-    await chrome.storage.session.set({ [currentKey]: id });
-    await refreshPulls(MINUTE);
-  }));
+  $("spaces").replaceChildren(...spaceButtons(spaces, space?.id, selectSpace));
   $("spaces").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
   $("current").textContent = space?.title ?? "";
   $("current").onclick = () => $("editor").hidden ? openEditor(space) : closeEditor();
