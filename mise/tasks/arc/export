@@ -66,7 +66,7 @@ def main():
             # 並びは ["pinned", ID, "unpinned", ID] で、順序は Space によって入れ替わる。
             pinned = dict(pairs(space["containerIDs"])).get("pinned")
             profile = profile_dir(space["profile"])
-            exports.append((space["title"], profile, [("Favorites", favorites.get(profile)), ("Pinned", pinned)]))
+            exports.append((space.get("title") or "Space", profile, [("Favorites", favorites.get(profile)), ("Pinned", pinned)]))
     used = {profile for _, profile, _ in exports}
     for profile, container in favorites.items():
         if profile not in used:
