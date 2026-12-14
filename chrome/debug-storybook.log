@@ -1,0 +1,18 @@
+[23:08:53.668] [WARN] The `--no-open` flag was removed in Storybook 11. Browser opening is now opt-in via `--open`.
+Ignoring the flag and continuing without opening a browser.
+[23:08:53.669] [INFO] storybook v11.0.3
+[23:08:53.910] [DEBUG] Getting package.json info for /Users/boykush/dotfiles/.claude/worktrees/spaces-extension-arc-alignment-373658/chrome/package.json...
+[23:08:53.969] [DEBUG] Could not determine @babel/preset-env version in use. In case of runtime errors with @babel/preset-env, you may need to set the babelRemoveBugfixes feature flag in your `main.ts` file.
+[23:08:54.614] [DEBUG] Serving static files from chrome/spaces at /extension
+[23:08:54.615] [INFO] Starting...
+[23:08:54.711] [DEBUG] Starting preview..
+[23:08:54.761] [DEBUG] Change detection: snapshotting Vite resolve config (restart required if vite.config.ts changes)
+[23:08:54.761] [DEBUG] Change detection: ignored 12 regex alias(es); related modules tracked as opaque-leaf.
+[23:08:54.761] [DEBUG] ChangeDetectionResolverFactory: skipped regex aliases [/^@storybook\/global$/, /^storybook\/test$/, /^storybook\/actions$/, /^storybook\/preview-api$/, /^storybook\/internal\/channels$/, /^storybook\/internal\/client-logger$/, /^storybook\/internal\/core-events$/, /^storybook\/internal\/preview-errors$/, /^storybook\/internal\/types$/, /^storybook\/internal\/preview-api$/, /^\/?@vite\/env/, /^\/?@vite\/client/]
+[23:08:54.763] [ERROR] Error: listen EADDRINUSE: address already in use 127.0.0.1:6123
+    at Server.setupListenHandle [as _listen2] (node:net:2391:16)
+    at listenInCluster (node:net:2505:12)
+    at node:net:2734:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+[23:08:54.763] [WARN] Broken build, fix the error above.
+You may need to refresh the browser.
