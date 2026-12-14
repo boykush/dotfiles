@@ -1,6 +1,7 @@
 /wiki/
 /chrome/node_modules/
 /chrome/storybook-static/
+/chrome/debug-storybook.log
 
 # apm install が依存を展開する先と、マシンごとの記録。生成された .mcp.json などは commit する
 apm_modules/
