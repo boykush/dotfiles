@@ -6,6 +6,7 @@
 <header>
   <h1><button id="current" title="絵文字と名前を変える"></button></h1>
   <button id="tidy" title="重複したタブを閉じ、サイトごとにタブグループへまとめる">🧹</button>
+  <button id="show-archive" title="しばらく見ていないので閉じたタブ" aria-pressed="false">🗄️</button>
 </header>
 <p id="status" class="note" role="status"></p>
 <form id="editor" hidden>
@@ -18,6 +19,10 @@
   <label><input type="checkbox" name="pulls"> GitHub の PR を表示</label>
 </form>
 <main>
+  <section id="archive" hidden>
+    <label>見ていないタブを <select name="hours"></select> で閉じる</label>
+    <div id="archived"></div>
+  </section>
   <section id="favorites"></section>
   <section id="pinned"></section>
   <section id="pulls"></section>

@@ -1,6 +1,6 @@
 import html from "../spaces/panel.html?raw";
 import { mockChrome } from "./chrome-mock.js";
-import { basic, folders, manySpaces, pulls, stalePulls } from "./fixtures.js";
+import { archived, basic, folders, manySpaces, pulls, stalePulls } from "./fixtures.js";
 
 // 仕様として守りたいことだけを置く。状態の組み合わせを網羅する場所にはしない。
 // panel.js は読み込むだけで動き出すので、ストーリーごとに別の document で実物を開く。
@@ -43,5 +43,15 @@ export const Spaceの編集 = {
     const find = (selector) => canvasElement.querySelector("iframe").contentDocument?.querySelector(selector);
     while (!find("#current")?.textContent) await new Promise((resolve) => setTimeout(resolve, 50));
     find("#current").click();
+  },
+};
+
+// 🗄️ で、しばらく見ていないので閉じたタブを新しい順に出す。押すと開き直し、一覧から外れる。
+export const アーカイブ = {
+  args: { state: archived },
+  play: async ({ canvasElement }) => {
+    const find = (selector) => canvasElement.querySelector("iframe").contentDocument?.querySelector(selector);
+    while (!find("#archived")?.children.length) await new Promise((resolve) => setTimeout(resolve, 50));
+    find("#show-archive").click();
   },
 };
