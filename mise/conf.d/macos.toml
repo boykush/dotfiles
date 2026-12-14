@@ -1,0 +1,76 @@
+# macOS の defaults も宣言管理する。`mise bootstrap` の macos ステップで値の型に応じた
+# `defaults write`（-bool / -int 等）が適用され、`mise bootstrap macos defaults status --missing`
+# で乖離を機械検証できる。まずはキーボードリピートと Dock の最小セット（現マシンの実値）から。
+# 反映は対象プロセスの再読込後（Dock は killall Dock、キーリピート・外観は再ログイン）。
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+# System Settings のスライダーは real（float）で書くため、型付き比較の status が
+# differs にならないよう float で宣言する（int 宣言だと値が同じでも型不一致になる）。
+KeyRepeat = 2.0         # キーリピート速度: 最速
+InitialKeyRepeat = 15.0 # リピート開始までの遅延: 最短
+# 長押しでアクセント記号ピッカーを出さずキーリピートさせる（エディタのカーソル移動向け）
+ApplePressAndHoldEnabled = false
+# 外観: ダーク
+AppleInterfaceStyle = "Dark"
+
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+autohide = true
+
+[bootstrap.settings.macos.defaults."com.apple.inputmethod.Kotoeri"]
+JIMPrefLiveConversionKey = false
+
+# キーボードショートカット。parameters は [文字, キーコード, 修飾キー]（65535 は文字なし、262144 は Control）。
+# 1つの辞書に全部入っているので、path でこの番号だけを持ち、ほかのショートカットは触らない。
+# Control + Return で Spotlight 検索を表示
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["64"]
+value = { enabled = true, value = { type = "standard", parameters = [65535, 36, 262144] } }
+
+# Control + Space で前の入力ソースを選択
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["60"]
+value = { enabled = true, value = { type = "standard", parameters = [32, 49, 262144] } }
+
+# ショートカットは書いただけでは効かないので、ログアウトせずに読み直させる。
+[bootstrap.hooks]
+post-defaults = "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u"
+
+# hidutil の割り当ては再起動で消えるので、ログインのたびに入れ直す。
+[bootstrap.macos.launchd.agents.macos-keyboard]
+program = "~/dotfiles/bin/mise"
+args = ["run", "macos:keyboard"]
+# 未導入ツールの自動インストールを待つと、割り当てがその間ずっと入らないため止める。
+environment = { MISE_TASK_RUN_AUTO_INSTALL = "false" }
+run_at_load = true
+process_type = "Background"
+stdout_path = "~/Library/Logs/macos-keyboard.log"
+stderr_path = "~/Library/Logs/macos-keyboard.log"
+
+# 割り当てはデバイス単位で、外付けキーボードを繋ぎ直しても消えるので、接続のたびに入れ直す。
+[bootstrap.macos.launchd.agents.macos-keyboard-attach]
+program = "/usr/bin/swift"
+args = ["{{env.HOME}}/dotfiles/macos/bin/keyboard-attach.swift"]
+process_type = "Background"
+stdout_path = "~/Library/Logs/macos-keyboard-attach.log"
+stderr_path = "~/Library/Logs/macos-keyboard-attach.log"
+
+# VendorID / ProductID は macos/external-keyboard.json の matching と揃える。
+[bootstrap.macos.launchd.agents.macos-keyboard-attach.launch_events."com.apple.iokit.matching".external-keyboard]
+IOProviderClass = "IOHIDDevice"
+VendorID = 1241
+ProductID = 1111
+PrimaryUsagePage = 1
+PrimaryUsage = 6
+IOMatchLaunchStream = true
+
+# Control + hjkl を矢印キーにする。hidutil はキーの組み合わせを扱えないので常駐させる。
+[bootstrap.macos.launchd.agents.hjkl-arrows]
+program = "~/dotfiles/macos/bin/hjkl-arrows"
+run_at_load = true
+keep_alive = true
+process_type = "Interactive"
+stdout_path = "~/Library/Logs/hjkl-arrows.log"
+stderr_path = "~/Library/Logs/hjkl-arrows.log"

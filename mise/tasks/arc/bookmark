@@ -1,5 +1,4 @@
 #!/usr/bin/python3
-#MISE description="Add exported Arc Spaces to a Chrome profile's bookmarks bar, one folder per Space"
 import json
 import subprocess
 import sys

@@ -1,0 +1,23 @@
+# GUI アプリ・フォントを brew-cask backend で宣言的に管理する。`[tools]` と違い自動では入らず、
+# `mise bootstrap` 実行時にインストールされる（アプリは /Applications、フォントは ~/Library/Fonts。
+# mise 組み込みのインストーラーが Homebrew cask API からメタデータを取得して直接インストールする
+# ため brew バイナリは不要。非対応 artifact の cask は brew に委譲されず明確なエラーになる）。
+# cask はバージョンを名前で表現し、GUI アプリは自身で自動更新するため latest 固定でよい
+# （フォントも cask 追従で足りる）。
+[bootstrap.packages]
+# 手で入れた Chrome が既にあるマシンがあるので adopt で引き取る（理由は下の chatgpt と同じ）。
+"brew-cask:google-chrome" = { version = "latest", adopt = true }
+# Codex を動かすデスクトップアプリ。ChatGPT.app の名前で配られるので cask も chatgpt になる。
+# adopt は、mise が入れた記録の無い ChatGPT.app が既にあるとき、それを差し替えさせないため。
+# 指定しないと brew-cask は警告だけで置き換え、macOS の Privacy & Security の許可が外れうる。
+# 自己更新する cask なので、中身が cask の版と違っていてもそのまま引き取る。
+"brew-cask:chatgpt" = { version = "latest", adopt = true }
+"brew-cask:claude"  = "latest"
+"brew-cask:ghostty" = "latest"
+# フォント（ghostty 主フォント）
+"brew-cask:font-hack-nerd-font" = "latest"
+
+# dotfiles リポジトリ自身。`mise bootstrap` の repos ステップで clone / 更新する（self-managing。
+# 未 clone なら取得、既にあれば ref=main に追従）。dotfiles 適用より前に走る。
+[bootstrap.repos]
+"~/dotfiles" = { url = "git@github.com:boykush/dotfiles.git", ref = "main" }

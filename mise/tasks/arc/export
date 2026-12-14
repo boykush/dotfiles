@@ -1,5 +1,4 @@
 #!/usr/bin/python3
-#MISE description="Export this machine's Arc Spaces as one bookmark file each (default: ~/Documents/arc-export)"
 import json
 import os
 import re
