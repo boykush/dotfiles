@@ -9,10 +9,6 @@
   "enabledMcpjsonServers": [
     "scraps"
   ],
-  "statusLine": {
-    "type": "command",
-    "command": "~/.claude/statusline.sh"
-  },
   "language": "japanese",
   "autoMemoryEnabled": false,
   "skipWorkflowUsageWarning": true,
