@@ -25,6 +25,12 @@ minimum_release_age = "3d"
 dotfiles.root = "~/dotfiles"
 dotfiles.default_mode = "symlink"
 
+# global の task 置き場は、conf.d を含めて後勝ちの includes 1つで決まる。
+# ここに並べないと、どこかの conf.d が includes を書いた時点で個人の tasks が見えなくなる。
+# パスは $HOME 起点。
+[task_config]
+includes = [".config/mise/tasks", ".config/mise/mise-tasks"]
+
 [env]
 XDG_CONFIG_HOME = "{{env.HOME}}/.config"
 LANG = "ja_JP.UTF-8"
