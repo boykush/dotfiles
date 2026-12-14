@@ -1,0 +1,26 @@
+# mise 自身の下限バージョン。これ未満の mise で実行するとエラーになる（version と
+# self-update だけは例外的に通る）。renovate が minimum release age 付きで追従し、同じ PR で
+# bin/mise の埋込版も一緒に上がる（lockstep。renovate.json 参照）ため、埋込版がこの floor を
+# 下回ることはない。日常の最新化は `mise self-update`。
+min_version = "2026.12.6"
+
+[settings]
+# lockfile は使わない（既定の false のまま）。[tools] は全て版数を pin しており、aqua backend が
+# aqua registry の checksum で取得物を検証するため、lock が上乗せする保証は全 platform 分の
+# URL / checksum 固定に留まる。一方で単一マシン運用には、renovate の bump ごとに lock を
+# 再生成する CI・その auto-commit を renovate に無視させる設定・lock 追従待ちという運用コストが
+# 割に合わなかったため取りやめた。必要になったら `lockfile = true` + `mise lock` で復活できる。
+# aqua に無いツールを入れる経路として vfox を許容する。mise 公式が推奨する plugin system で、
+# tool plugin は attestation 検証（GitHub artifact attestations / cosign / SLSA provenance）に
+# 対応する。ただし plugin 本体は Lua スクリプトとして実行されるため、実際に足すときは plugin の
+# 出所を確認する。
+disable_backends = ["npm", "asdf"]
+# 新規バージョン解決（mise upgrade 等）をリリース経過日数でフィルタし、リリース直後の版を
+# 掴まないようにする。renovate（self-hosted）の release age 3d と同値で、手動経路にも同じ
+# クールダウンを効かせる。pin 済み・インストール済みの版はそのまま有効（v2026.7.6 で担保）。
+minimum_release_age = "3d"
+# dotfiles 機能。[dotfiles] のシンボリックリンクを宣言的に管理する。
+# root は `mise bootstrap dotfiles add` で新規ソースを配置する基準。
+# default_mode=symlink により各エントリは既定でシンボリックリンクになる。
+dotfiles.root = "~/dotfiles"
+dotfiles.default_mode = "symlink"

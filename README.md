@@ -21,8 +21,8 @@ cd ~/dotfiles
 
 `mise bootstrap` は現行 config に対して宣言的なセットアップを順に流す1コマンドで、この repo では **`[bootstrap.packages]` の GUI アプリ・フォント（brew-cask。アプリは `/Applications`、フォントは `~/Library/Fonts`）**・**`[bootstrap.repos]` の dotfiles リポジトリ自身（`~/dotfiles` を `main` に追従）**・**`[tools]` の CLI ツール**・**`[dotfiles]` のシンボリックリンク／ファイル内ブロック編集**・**`[bootstrap.macos.*]` の macOS 設定と LaunchAgent** を一括適用する。宣言的ステップは収束するため再実行は安全で、状況は `./bin/mise bootstrap status` で確認できる。
 
-- `bin/mise` は初回に mise 本体を `~/.cache/mise` へ取得してから実行する（mise 未導入でも動く）。リポジトリ内で実行するため `mise/config.toml` がローカル config として読まれる。埋込版は renovate が `min_version` と lockstep で追従するため floor を下回らない（任意で最新化するなら `./bin/mise self-update`）。
-- 適用される dotfiles は `~/.zshrc` や `~/.config/*` など。mise 設定自身の `~/.config/mise` -> `~/dotfiles/mise` もここで張る。以降は新しい対話シェルで `.zshrc` の activate（`~/dotfiles/bin/mise` を絶対パス参照）が mise とツール群を使えるようにする。シェル初期化を経ないスクリプト等からは `~/dotfiles/bin/mise` を絶対パスで呼ぶ。
+- `bin/mise` は初回に mise 本体を `~/.cache/mise` へ取得してから実行する（mise 未導入でも動く）。リポジトリ内で実行するため `mise/conf.d/*.toml` がローカル config として読まれる。埋込版は renovate が `min_version` と lockstep で追従するため floor を下回らない（任意で最新化するなら `./bin/mise self-update`）。
+- 適用される dotfiles は `~/.zshrc` や `~/.config/*` など。mise 設定自身もここで張る。`mise/conf.d/*.toml` を `~/.config/mise/conf.d/` へ1ファイルずつ symlink し、`~/.config/mise/config.toml` は作らない（[mise 設定の置き場所](#mise-設定の置き場所)）。以降は新しい対話シェルで `.zshrc` の activate（`~/dotfiles/bin/mise` を絶対パス参照）が mise とツール群を使えるようにする。シェル初期化を経ないスクリプト等からは `~/dotfiles/bin/mise` を絶対パスで呼ぶ。
 - `[bootstrap.repos]` を含むため `mise bootstrap` は管理対象リポジトリが clean であることを要求する（ローカル変更があると repos ステップで安全のため停止するので、コミット / stash してから実行する）。Claude Code が書き換える `~/.claude/settings.json` は merge で適用しているので、アプリ側の設定変更では dirty にならない（取り込み方は[更新](#更新)）。
 
 > 個別に実行したいときは `./bin/mise bootstrap dotfiles apply`（dotfiles のみ）／ `./bin/mise install`（tools のみ）／ `./bin/mise bootstrap packages apply`（GUI アプリ・フォントのみ）／ `./bin/mise bootstrap repos apply`（dotfiles リポジトリのみ）も使える。`mise bootstrap <part>` はサブコマンド必須なので `apply`（状況確認なら `status`）まで書く。なお `mise bootstrap` コマンドは、ラッパー `bin/mise` を生成する `mise generate bootstrap`（下記「更新」）とは別物。
@@ -34,16 +34,25 @@ cd ~/dotfiles
 ## パッケージ管理
 
 - **mise 本体**: `bin/mise`（`mise generate bootstrap` 出力）で導入し、`mise self-update` で最新化。版数は renovate が `min_version` と埋込版を lockstep で追従（[更新](#更新)参照）
-- **CLI ツール**: `mise/config.toml`の`[tools]`（aqua backend。版数を pin し、aqua registry の checksum で検証）で宣言的に管理。renovate が追従
-- **GUI アプリ**: `mise/config.toml`の`[bootstrap.packages]`（brew-cask backend）で宣言的に管理。`mise bootstrap`で`/Applications`へ導入（mise 組み込みのインストーラーが Homebrew cask API から直接取得するため brew バイナリは不要）
-- **フォント**: `mise/config.toml`の`[bootstrap.packages]`（`brew-cask:font-hack-nerd-font`）で Hack Nerd Font を `~/Library/Fonts` に導入（GUI アプリと同じ brew-cask backend）
-- **dotfiles**: `mise/config.toml`の`[dotfiles]`でシンボリックリンク（設定ファイル。アプリ自身が書き換える `~/.claude/settings.json` は merge）とファイル内ブロック編集（`~/.zshrc` のシェル初期化）を宣言的に管理（`mise bootstrap`で適用。`mise bootstrap dotfiles apply`で個別適用も可）
-- **npm**: `mise/config.toml`の`NPM_CONFIG_REGISTRY`で既定レジストリを [Takumi Guard](https://shisho.dev/docs/t/guard/quickstart/)（悪意あるパッケージのブロックプロキシ）に設定
+- **CLI ツール**: `mise/conf.d/tools.toml`の`[tools]`（aqua backend。版数を pin し、aqua registry の checksum で検証）で宣言的に管理。renovate が追従
+- **GUI アプリ**: `mise/conf.d/bootstrap.toml`の`[bootstrap.packages]`（brew-cask backend）で宣言的に管理。`mise bootstrap`で`/Applications`へ導入（mise 組み込みのインストーラーが Homebrew cask API から直接取得するため brew バイナリは不要）
+- **フォント**: `mise/conf.d/bootstrap.toml`の`[bootstrap.packages]`（`brew-cask:font-hack-nerd-font`）で Hack Nerd Font を `~/Library/Fonts` に導入（GUI アプリと同じ brew-cask backend）
+- **dotfiles**: `mise/conf.d/dotfiles.toml`の`[dotfiles]`でシンボリックリンク（設定ファイル。アプリ自身が書き換える `~/.claude/settings.json` は merge）とファイル内ブロック編集（`~/.zshrc` のシェル初期化）を宣言的に管理（`mise bootstrap`で適用。`mise bootstrap dotfiles apply`で個別適用も可）
+- **npm**: `mise/conf.d/env.toml`の`NPM_CONFIG_REGISTRY`で既定レジストリを [Takumi Guard](https://shisho.dev/docs/t/guard/quickstart/)（悪意あるパッケージのブロックプロキシ）に設定
 - **GitHub認証**: `gh auth login`（gh は保存トークン、git は `.gitconfig` の `gh auth git-credential` ヘルパー経由で認証）
+
+### mise 設定の置き場所
+
+mise の設定は目的別に `mise/conf.d/*.toml` へ分け、各マシンの `~/.config/mise/conf.d/` へ1ファイルずつ symlink する。マシン側が自分の設定を `conf.d` に置けば同じ層に並び、重なるキーはファイル名順で後に読まれるほうが勝つ。どちらが勝つかはマシン側がファイル名で決められる。
+
+- global の中では `conf.d/*.toml` を名前順に読み、最後に `config.toml` を読む。後に読んだほうが勝つので、dotfiles は `config.toml` を持たない。持つと、マシン側が `conf.d` に置いた設定を上書きしてしまう。
+- 同じ理由で `mise use -g` は使わない。`config.toml` に書き込むので、足したいツールは `mise/conf.d/tools.toml` に書く。
+- `conf.d` をディレクトリごと symlink しないのは、マシン側が置いたファイルをこのリポジトリに入れないため。
+- `~/dotfiles` の中で mise を動かすと、`mise/conf.d/*.toml` は project config としても読まれ、マシン側の global の設定より強くなる。`./bin/mise bootstrap` の間はこの状態になる。
 
 ## AI エージェントへの配布物
 
-リポジトリ横断で使う MCP サーバーとスキルは、外から来るものを apm package として取り込み、Claude Code と Codex の両方へ同じ宣言から配る。ほかのリポジトリと同じく、宣言は直下の `apm.yml`、`apm install` の生成物（skill・MCP の定義・lockfile）もコミットする。違うのは、その生成物へ各マシンの user scope を `mise/config.toml` の `[dotfiles]` がつなぐところだけ。
+リポジトリ横断で使う MCP サーバーとスキルは、外から来るものを apm package として取り込み、Claude Code と Codex の両方へ同じ宣言から配る。ほかのリポジトリと同じく、宣言は直下の `apm.yml`、`apm install` の生成物（skill・MCP の定義・lockfile）もコミットする。違うのは、その生成物へ各マシンの user scope を `mise/conf.d/dotfiles.toml` の `[dotfiles]` がつなぐところだけ。
 
 ### MCP サーバー
 
@@ -116,7 +125,7 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 ## 更新
 
 - **mise 本体**: renovate が `min_version` と `bin/mise` の埋込版を lockstep で追従（minimum release age 付き、同じ depName なので1 PR で一括）。日常で最新にしたいときは `mise self-update`。`bin/mise` を綺麗に作り直したいときだけ手動再生成する: `mise generate bootstrap -w bin/mise`（checksum baseline も最新化される）
-- **CLI ツール**: renovate の PR で `[tools]` の版数を追従（lockfile は使わないので PR は config.toml の1行差分だけ）。手動なら `mise upgrade`
+- **CLI ツール**: renovate の PR で `[tools]` の版数を追従（lockfile は使わないので PR は `mise/conf.d/tools.toml` の1行差分だけ）。手動なら `mise upgrade`
 - **管理対象リポジトリ**: `mise bootstrap` の repos ステップが `~/dotfiles` を `main` へ追従。毎回 `git ls-remote` でローカル HEAD と origin/main を照合し、差分があれば `git fetch` → `checkout main` → `pull --ff-only` で更新する（dirty なら適用前に停止。push 前のローカル commit で diverge していても ff-only が失敗するだけで履歴は書き換えない）
 - **アプリが書き換える設定**: `~/.claude/settings.json` は merge なので、Claude Code（CLI / デスクトップアプリ）での設定変更はマシン側のファイルにだけ入る。宣言したキーは次の適用で宣言内容に戻り、宣言していないキーは残る。全マシンに広げたい変更は `claude-code/settings.json` に書いてコミットする
 
@@ -134,7 +143,7 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ## Chrome
 
-本体、見た目の設定（`chrome/preferences.json`）、iCloud パスワードの拡張機能は `mise/config.toml` で宣言している。見た目の設定は Chrome が終了時に上書きするので、Chrome を終了してから `mise bootstrap dotfiles apply` で適用する。
+本体、見た目の設定（`chrome/preferences.json`）、iCloud パスワードの拡張機能は `mise/conf.d/` で宣言している。見た目の設定は Chrome が終了時に上書きするので、Chrome を終了してから `mise bootstrap dotfiles apply` で適用する。
 
 ログインごとにプロファイルを分け、宣言できない次の作業をプロファイルごとに1回行う。
 
@@ -154,7 +163,7 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 ## macOS 標準のキーボード・日本語入力設定
 
-日本語のライブ変換と、入力ソース切り替え・Spotlight のショートカットは、`mise/config.toml` の macOS の defaults で管理する。
+日本語のライブ変換と、入力ソース切り替え・Spotlight のショートカットは、`mise/conf.d/macos.toml` の macOS の defaults で管理する。
 通常の bootstrap に含まれ、設定だけを適用する場合は次を使う。
 
 ```bash
@@ -196,7 +205,7 @@ Control + Space は「前の入力ソース」なので、英語（ABC 等）と
 
 ### LaunchAgent
 
-次の3つは `mise/config.toml` の `[bootstrap.macos.launchd.agents]` で宣言し、`mise bootstrap` が配置と読み込みまで行う。ログの場所も宣言にある。個別の適用と確認は次を使う。
+次の3つは `mise/conf.d/macos.toml` の `[bootstrap.macos.launchd.agents]` で宣言し、`mise bootstrap` が配置と読み込みまで行う。ログの場所も宣言にある。個別の適用と確認は次を使う。
 
 ```bash
 ./bin/mise bootstrap macos launchd-agents apply

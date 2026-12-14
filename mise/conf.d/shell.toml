@@ -1,0 +1,14 @@
+[shell_alias]
+cat = "bat"
+vi = "hx"
+# lsd は既定で icon=auto（TTY 時のみアイコン表示）なのでアイコン用フラグは明示しない。
+# 除外は -I 'a|b|c'（パイプ区切り）が使えないため -I を個別に列挙する。
+la = "lsd -a"
+ll = "lsd -al --git"
+lt = "lsd --tree --depth 3 -a -I node_modules -I .git -I .cache"
+lta = "lsd --tree -a -I node_modules -I .git -I .cache --color always | less -r"
+fbr = "mise run fbr"
+fkill = "mise run fkill"
+# 特定の表示列だけを無効化するオプションが無いため、--blocks で表示する列
+# （git ステータスと名前のみ）を明示する。
+gst = "git status -s | awk '{print $2}' | xargs -I {} lsd -l --git --blocks git,name {}"
