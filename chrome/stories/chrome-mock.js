@@ -20,7 +20,10 @@ export function mockChrome({ spaces, tabs = [], pins = {}, pulls, pullSpaces = {
   let open = structuredClone(tabs);
   const on = Object.fromEntries(["onCreated", "onRemoved", "onActivated", "onAttached", "onDetached", "onUpdated"].map((name) => [name, event()]));
   const bookmarks = Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved"].map((name) => [name, event()]));
-  const activate = (id) => { open = open.map((tab) => ({ ...tab, active: tab.id === id })); on.onActivated.emit(); };
+  const activate = (id) => {
+    open = open.map((tab) => tab.id === id ? { ...tab, active: true, lastAccessed: Date.now() } : { ...tab, active: false });
+    on.onActivated.emit();
+  };
   return {
     windows: { getCurrent: async () => ({ id: 1 }) },
     runtime: { getURL: favicon },
@@ -51,7 +54,13 @@ export function mockChrome({ spaces, tabs = [], pins = {}, pulls, pullSpaces = {
         if (url) open = open.map((tab) => tab.id === id ? { ...tab, url } : tab);
         if (active) activate(id);
       },
-      remove: async (ids) => { open = open.filter((tab) => ![ids].flat().includes(tab.id)); on.onRemoved.emit(); },
+      // Chrome と同じく、表示中のタブを閉じたら隣のタブを表示中にする。
+      remove: async (ids) => {
+        const index = open.findIndex((tab) => tab.active && [ids].flat().includes(tab.id));
+        open = open.filter((tab) => ![ids].flat().includes(tab.id));
+        on.onRemoved.emit();
+        if (index >= 0 && open.length) activate(open[Math.min(index, open.length - 1)].id);
+      },
       group: async () => 1,
     },
     tabGroups: { query: async () => [], update: async () => {} },

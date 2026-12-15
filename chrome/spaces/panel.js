@@ -1,4 +1,4 @@
-import { archiveList, emojiButtons, hoursLabel, findPulls, graphemes, heading, isEmoji, pullList, recentList, row, spaceButtons, splitTitle } from "./components.js";
+import { archiveList, emojiButtons, hoursLabel, findPulls, graphemes, heading, isEmoji, pullList, recentList, recentOrder, row, spaceButtons, splitTitle } from "./components.js";
 import { DEFAULT_HOURS, HOURS } from "./archive.js";
 import { GITHUB, updatePulls } from "./github.js";
 import { planTidy } from "./tidy.js";
@@ -156,6 +156,9 @@ async function renderArchive() {
   $("archived").replaceChildren(...archiveList(archived, Date.now(), { onOpen: inOrder(reopen) }));
 }
 
+let recent = [];
+$("recent").onmouseleave = () => refresh();
+
 async function render() {
   renderArchive();
   const { spaces, space, tabs, pins, pulls } = await load();
@@ -190,7 +193,10 @@ async function render() {
   $("favorites").replaceChildren(...(favorites ? list(favorites) : []));
   $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: inOrder(openPull), onClose: inOrder(closePull) }) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
-  $("recent").replaceChildren(...recentList(tabs.filter((tab) => !shown.has(tab.id)), {
+  // 閉じると隣のタブが表示中になって先頭へ動くので、マウスが一覧の上にある間は並びを保つ。
+  const ordered = recentOrder(tabs.filter((tab) => !shown.has(tab.id)), $("recent").matches(":hover") ? recent : []);
+  recent = ordered.map((tab) => tab.id);
+  $("recent").replaceChildren(...recentList(ordered, {
     onOpen: inOrder((tab) => chrome.tabs.update(tab.id, { active: true })),
     onClose: inOrder((tab) => chrome.tabs.remove(tab.id)),
   }));

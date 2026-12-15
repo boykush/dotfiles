@@ -79,8 +79,16 @@ export function pullList(pulls, tabs, actions) {
 
 // Arc のサイドバーのように、見た順に並べる。全部出すと埋もれるので新しいものだけ。
 const RECENT = 20;
-export function recentList(tabs, { onOpen, onClose }) {
-  const recent = tabs.toSorted((a, b) => (Boolean(b.active) - Boolean(a.active)) || (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0)).slice(0, RECENT);
+// kept は前回の並び（タブの id）。閉じた行の下が詰まるだけにして、× を続けて押せるようにする。
+export function recentOrder(tabs, kept = []) {
+  const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+  const held = kept.flatMap((id) => byId.get(id) ?? []);
+  const rest = tabs.filter((tab) => !kept.includes(tab.id))
+    .toSorted((a, b) => (Boolean(b.active) - Boolean(a.active)) || (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
+  return [...held, ...rest].slice(0, RECENT);
+}
+
+export function recentList(recent, { onOpen, onClose }) {
   if (!recent.length) return [];
   return [heading("最近のタブ"), ...recent.map((tab) => {
     const url = tab.pendingUrl || tab.url || "";
