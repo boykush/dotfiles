@@ -1,15 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Spaces",
-  "version": "0.16",
+  "version": "0.17",
   "description": "ブックマークバーのフォルダを Arc の Space のように切り替え、タブを Tidy のように片付け、Archive のように古いタブを閉じるサイドパネル",
-  "permissions": ["alarms", "bookmarks", "favicon", "sidePanel", "storage", "tabGroups", "tabs"],
+  "permissions": ["alarms", "bookmarks", "favicon", "offscreen", "sidePanel", "storage", "tabGroups", "tabs"],
   "optional_host_permissions": ["https://github.com/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["gesture.js"] }],
   "side_panel": { "default_path": "panel.html" },
   "action": { "default_title": "Spaces" },
   "commands": {
-    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+S", "mac": "MacCtrl+S" } }
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+S", "mac": "MacCtrl+S" } },
+    "copy-url": {
+      "description": "今のタブの URL をコピーする",
+      "suggested_key": { "default": "Ctrl+Shift+C", "mac": "Command+Shift+C" }
+    }
   }
 }
