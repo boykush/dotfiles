@@ -1,4 +1,4 @@
-// Chrome のタブは Space をまたぐので、最後に見たときに選んでいた Space をそのタブの持ち主とする。
+// Chrome のタブは Space をまたぐので、開いた（または最初に見た）Space をそのタブの持ち主とし、以後は動かさない。
 // タブの id は再起動で変わるので、URL でも覚えておき、開き直されたタブの持ち主を引き継ぐ。
 const LIMIT = 500;
 
@@ -10,7 +10,8 @@ export function spacesOf(root) {
 
 export const currentSpace = (spaces, selectedId) => spaces.find((s) => s.id === selectedId) ?? spaces[0];
 
-export const ownerOf = (tab, { owners, ownerByUrl }) => owners[tab.id] ?? ownerByUrl[tab.pendingUrl || tab.url];
+// 開いたばかりのタブは url が空で pendingUrl だけを持つので、URL の記録に引っ張られず、開いた Space に入る。
+export const ownerOf = (tab, { owners, ownerByUrl }) => owners[tab.id] ?? ownerByUrl[tab.url];
 
 export function remember(ownerByUrl, url, spaceId) {
   if (!/^https?:/.test(url ?? "")) return ownerByUrl;

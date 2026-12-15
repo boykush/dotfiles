@@ -1,5 +1,5 @@
 import { DEFAULT_HOURS, addToArchive, planArchive } from "./archive.js";
-import { currentSpace, remember, spacesOf } from "./owners.js";
+import { currentSpace, ownerOf, remember, spacesOf } from "./owners.js";
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
@@ -47,16 +47,15 @@ async function spaceOf(windowId) {
   return currentSpace(spacesOf(root), state[key])?.id;
 }
 
+// 一度決まった持ち主は変えない。再起動で id が変わったタブは、URL で覚えていた持ち主に戻す。
 async function claim(tab, spaceId) {
-  if (!spaceId) return;
   const [{ owners }, { ownerByUrl }] = await Promise.all([
     chrome.storage.session.get({ owners: {} }),
     chrome.storage.local.get({ ownerByUrl: {} }),
   ]);
-  await Promise.all([
-    chrome.storage.session.set({ owners: { ...owners, [tab.id]: spaceId } }),
-    chrome.storage.local.set({ ownerByUrl: remember(ownerByUrl, tab.pendingUrl || tab.url, spaceId) }),
-  ]);
+  if (owners[tab.id]) return;
+  const owner = ownerOf(tab, { owners, ownerByUrl }) ?? spaceId;
+  if (owner) await chrome.storage.session.set({ owners: { ...owners, [tab.id]: owner } });
 }
 
 // 裏で開いたリンクは、開いた元のタブと同じ Space に入れる。
@@ -64,13 +63,17 @@ chrome.tabs.onCreated.addListener(inOrder(async (tab) => {
   const { owners } = await chrome.storage.session.get({ owners: {} });
   await claim(tab, owners[tab.openerTabId] ?? await spaceOf(tab.windowId));
 }));
+// この機能より前からあるタブは、最初に見た Space に入れる。
 chrome.tabs.onActivated.addListener(inOrder(async ({ tabId, windowId }) => {
   await claim(await chrome.tabs.get(tabId), await spaceOf(windowId));
 }));
-chrome.tabs.onUpdated.addListener(inOrder(async (tabId, { url }, tab) => {
+chrome.tabs.onUpdated.addListener(inOrder(async (tabId, { url }) => {
   if (!url) return;
-  const { owners } = await chrome.storage.session.get({ owners: {} });
-  if (owners[tabId]) await claim(tab, owners[tabId]);
+  const [{ owners }, { ownerByUrl }] = await Promise.all([
+    chrome.storage.session.get({ owners: {} }),
+    chrome.storage.local.get({ ownerByUrl: {} }),
+  ]);
+  if (owners[tabId]) await chrome.storage.local.set({ ownerByUrl: remember(ownerByUrl, url, owners[tabId]) });
 }));
 chrome.tabs.onRemoved.addListener(inOrder(async (tabId) => {
   const { owners: { [tabId]: _, ...owners } } = await chrome.storage.session.get({ owners: {} });
