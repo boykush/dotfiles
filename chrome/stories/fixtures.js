@@ -62,5 +62,7 @@ export const recent = {
     tab(3, "chrome.tabs | Chrome for Developers", "https://developer.chrome.com/docs/extensions/reference/api/tabs", 90),
     tab(4, "ログイン後に真っ白になる", "https://github.com/example/app/issues/42", 5),
     tab(5, "Sentry – Issues", "https://sentry.io/", 30),
+    ...["Datadog", "Figma の下書き", "Notion の議事録", "Gmail の受信トレイ"].map((title, n) =>
+      tab(6 + n, title, `https://example.com/${n}`, 120 + n * 10)),
   ],
 };
