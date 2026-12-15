@@ -59,9 +59,11 @@ async function openPull(url) {
 }
 
 // 1つの PR を Files などの別のタブでも開いていることがあり、1枚だけ閉じると行が開いたまま残る。
+// マージした直後に閉じることが多いので、一覧から消えるよう取り直す。待つと次の操作が詰まるので待たない。
 async function closePull(url) {
   const tabs = findPulls(url, await chrome.tabs.query({ windowId }));
   await chrome.tabs.remove(tabs.map((tab) => tab.id));
+  refreshPulls(0);
 }
 
 // 対応の記録は再起動や拡張機能の再読み込みで消えるので、同じ URL のタブもそのピンのタブとみなす。
