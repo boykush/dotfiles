@@ -66,3 +66,11 @@ export const recent = {
       tab(6 + n, title, `https://example.com/${n}`, 120 + n * 10)),
   ],
 };
+
+// 私用の Space で見たタブは Engineering には出ない。どこでも見ていないタブはどの Space にも出る。
+export const recentBySpace = {
+  ...recent,
+  spaces: [space("a", "🛠️ Engineering", github, notion, figma), space("b", "🏠 私用", figma)],
+  tabs: [...recent.tabs, tab(10, "週末の天気", "https://example.com/weather", 10), tab(11, "まだ見ていないタブ", "https://example.com/new", 1)],
+  owners: { 1: "a", 2: "a", 3: "a", 4: "a", 5: "a", 6: "a", 7: "a", 8: "a", 9: "a", 10: "b" },
+};
