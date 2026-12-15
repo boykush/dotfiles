@@ -35,3 +35,16 @@ async function archive() {
 
 chrome.alarms.onAlarm.addListener(({ name }) => name === "archive" && archive());
 chrome.alarms.get("archive").then((alarm) => alarm || chrome.alarms.create("archive", { periodInMinutes: 15 }));
+
+// ページに頼ると chrome:// や Web Store で書けないので、拡張の見えない文書でコピーする。
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command !== "copy-url" || !tab?.url) return;
+  if (!(await chrome.offscreen.hasDocument())) {
+    await chrome.offscreen.createDocument({
+      url: "clipboard.html",
+      reasons: ["CLIPBOARD"],
+      justification: "今のタブの URL をクリップボードに書く",
+    });
+  }
+  await chrome.runtime.sendMessage({ copy: tab.url });
+});
