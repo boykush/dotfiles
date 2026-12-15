@@ -44,10 +44,10 @@ eval "$(mise activate zsh)"''' }
 # symlink だと書き込みがリポジトリを dirty にし、copy だと適用のたびにプラグインなど
 # マシン側だけの設定が消える。missing にして、マシン側が値を持つキーには触らない。
 "~/.claude/settings.json/shared" = { source = "~/dotfiles/claude-code/settings.json", merge = "missing", format = "json" }
-# エージェント共通の個人ルール。実体は agents/AGENTS.md の1本。~/.claude/CLAUDE.md は symlink に
-# せず import の1行だけを足す。マシン側が書き込んでも、リポジトリに入らないようにするため。
-# Codex は import を読まないので symlink のまま。
-"~/.claude/CLAUDE.md/rules" = { line = "@~/dotfiles/agents/AGENTS.md" }
+# エージェント共通の個人ルール。実体は agents/AGENTS.md の1本で、Claude Code と Codex の両方に
+# AGENTS.md の名前で張る。~/.claude/CLAUDE.md はマシン側に任せる。Claude Code はホーム配下の
+# セッションで ~/.claude/AGENTS.md を読み、CLAUDE.md がある所でも読むのは settings.json の pluginConfigs による。
+"~/.claude/AGENTS.md" = "~/dotfiles/agents/AGENTS.md"
 "~/.codex/AGENTS.md"  = "~/dotfiles/agents/AGENTS.md"
 # skill は directory ごと張る。SKILL.md だけの symlink を Codex は読まない。
 # 指す先は、apm.yml と .apm/ から apm install が書き出した生成物。

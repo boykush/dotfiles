@@ -1,6 +1,6 @@
 # グローバル設定
 
-Claude Code / Codex 共通の個人ルール（`~/.claude/CLAUDE.md` が import し、`~/.codex/AGENTS.md` が symlink で指す本体。dotfiles で管理）。
+Claude Code / Codex 共通の個人ルール（`~/.claude/AGENTS.md` と `~/.codex/AGENTS.md` が symlink で指す本体。dotfiles で管理）。
 
 ## セッションの言語
 

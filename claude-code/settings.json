@@ -10,5 +10,12 @@
     "scraps"
   ],
   "language": "japanese",
-  "autoMemoryEnabled": false
+  "autoMemoryEnabled": false,
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  }
 }
