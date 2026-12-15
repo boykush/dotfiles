@@ -18,7 +18,7 @@ function area(state) {
 export function mockChrome({ spaces, tabs = [], pins = {}, pulls, pullSpaces = {}, archived = [] }) {
   const bar = { folderType: "bookmarks-bar", children: structuredClone(spaces) };
   let open = structuredClone(tabs);
-  const on = Object.fromEntries(["onRemoved", "onActivated", "onAttached", "onDetached", "onUpdated"].map((name) => [name, event()]));
+  const on = Object.fromEntries(["onCreated", "onRemoved", "onActivated", "onAttached", "onDetached", "onUpdated"].map((name) => [name, event()]));
   const bookmarks = Object.fromEntries(["onCreated", "onRemoved", "onChanged", "onMoved"].map((name) => [name, event()]));
   const activate = (id) => { open = open.map((tab) => ({ ...tab, active: tab.id === id })); on.onActivated.emit(); };
   return {

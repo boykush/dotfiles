@@ -1,6 +1,6 @@
 import html from "../spaces/panel.html?raw";
 import { mockChrome } from "./chrome-mock.js";
-import { archived, basic, folders, manySpaces, pulls, stalePulls } from "./fixtures.js";
+import { archived, basic, folders, manySpaces, pulls, recent, stalePulls } from "./fixtures.js";
 
 // 仕様として守りたいことだけを置く。状態の組み合わせを網羅する場所にはしない。
 // panel.js は読み込むだけで動き出すので、ストーリーごとに別の document で実物を開く。
@@ -45,6 +45,9 @@ export const Spaceの編集 = {
     find("#current").click();
   },
 };
+
+// ピン以外の開いているタブを、最後に見た順に新しい20枚まで出す。
+export const 最近のタブ = { args: { state: recent } };
 
 // 🗄️ で、しばらく見ていないので閉じたタブを新しい順に出す。押すと開き直し、一覧から外れる。
 export const アーカイブ = {
