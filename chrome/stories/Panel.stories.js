@@ -1,6 +1,6 @@
 import html from "../spaces/panel.html?raw";
 import { mockChrome } from "./chrome-mock.js";
-import { archived, basic, folders, manySpaces, pulls, recent, recentBySpace, stalePulls } from "./fixtures.js";
+import { archived, basic, collapsedPulls, folders, manySpaces, pulls, recent, recentBySpace, stalePulls } from "./fixtures.js";
 
 // 仕様として守りたいことだけを置く。状態の組み合わせを網羅する場所にはしない。
 // panel.js は読み込むだけで動き出すので、ストーリーごとに別の document で実物を開く。
@@ -28,6 +28,9 @@ export const フォルダで分ける = { args: { state: folders } };
 
 // ブックマークの位置が動かないよう、下に伸びる。0件でも見出しを出す。
 export const PR一覧 = { name: "PR 一覧", args: { state: pulls } };
+
+// 見出しを押すと、その一覧を畳む。畳んだかどうかは覚えておく。
+export const PRを畳む = { name: "PR を畳む", args: { state: collapsedPulls } };
 
 // 取得に失敗しても、前の一覧は消さない。
 export const PRを更新できない = { name: "PR を更新できない", args: { state: stalePulls } };

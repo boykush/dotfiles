@@ -191,7 +191,9 @@ async function render() {
   const pinned = space.children.find((n) => n.children && n.title === "Pinned");
   const rest = space.children.filter((n) => n !== pinned);
   $("favorites").replaceChildren(...(favorites ? list(favorites) : []));
-  $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: inOrder(openPull), onClose: inOrder(closePull) }) : []));
+  const { pullsCollapsed } = await chrome.storage.local.get({ pullsCollapsed: {} });
+  const onToggle = (key) => chrome.storage.local.set({ pullsCollapsed: { ...pullsCollapsed, [key]: !pullsCollapsed[key] } });
+  $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: inOrder(openPull), onClose: inOrder(closePull), collapsed: pullsCollapsed, onToggle }) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
   // 閉じると隣のタブが表示中になって先頭へ動くので、マウスが一覧の上にある間は並びを保つ。
   // まだどの Space でも見ていないタブは、どの Space にも出して振り分けてもらう。
