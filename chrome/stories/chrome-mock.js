@@ -15,7 +15,7 @@ function area(state) {
 }
 
 // panel.js が使う範囲の Chrome API を、メモリ上の状態で動かす。
-export function mockChrome({ spaces, tabs = [], pins = {}, pulls, pullSpaces = {}, archived = [] }) {
+export function mockChrome({ spaces, tabs = [], pins = {}, owners = {}, pulls, pullSpaces = {}, archived = [] }) {
   const bar = { folderType: "bookmarks-bar", children: structuredClone(spaces) };
   let open = structuredClone(tabs);
   const on = Object.fromEntries(["onCreated", "onRemoved", "onActivated", "onAttached", "onDetached", "onUpdated"].map((name) => [name, event()]));
@@ -29,7 +29,7 @@ export function mockChrome({ spaces, tabs = [], pins = {}, pulls, pullSpaces = {
     runtime: { getURL: favicon },
     permissions: { request: async () => true },
     storage: {
-      session: area({ pins, ...(pulls && { pulls: { at: Date.now(), ...pulls } }) }),
+      session: area({ pins, owners, ...(pulls && { pulls: { at: Date.now(), ...pulls } }) }),
       local: area({ pullSpaces, archived }),
     },
     bookmarks: {

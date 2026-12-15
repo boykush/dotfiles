@@ -1,6 +1,7 @@
 import { archiveList, emojiButtons, hoursLabel, findPulls, graphemes, heading, isEmoji, pullList, recentList, recentOrder, row, spaceButtons, splitTitle } from "./components.js";
 import { DEFAULT_HOURS, HOURS } from "./archive.js";
 import { GITHUB, updatePulls } from "./github.js";
+import { currentSpace, ownerOf, spacesOf } from "./owners.js";
 import { planTidy } from "./tidy.js";
 
 const HUES = [220, 140, 28, 275, 335, 185];
@@ -12,17 +13,16 @@ for (const tab of await chrome.tabs.query({ windowId })) chrome.tabs.sendMessage
 
 // pins はブックマークとタブの対応。一時的なタブは Chrome の縦タブに任せる。
 async function load() {
-  const [[root], tabs, state, { pullSpaces }] = await Promise.all([
+  const [[root], tabs, state, { pullSpaces, ownerByUrl }] = await Promise.all([
     chrome.bookmarks.getTree(),
     chrome.tabs.query({ windowId }),
-    chrome.storage.session.get({ pins: {}, pulls: {}, [currentKey]: null }),
-    chrome.storage.local.get({ pullSpaces: {} }),
+    chrome.storage.session.get({ pins: {}, pulls: {}, owners: {}, [currentKey]: null }),
+    chrome.storage.local.get({ pullSpaces: {}, ownerByUrl: {} }),
   ]);
-  // Chrome にログインすると、ブックマークバーがアカウント用と端末用の2つに分かれる。
-  const bars = root.children.filter((node) => node.folderType === "bookmarks-bar");
-  const spaces = bars.flatMap((bar) => bar.children).filter((node) => node.children);
-  const space = spaces.find((s) => s.id === state[currentKey]) ?? spaces[0];
-  return { spaces, space, tabs, pins: state.pins, pulls: pullSpaces[space?.id] ? state.pulls : null };
+  const spaces = spacesOf(root);
+  const space = currentSpace(spaces, state[currentKey]);
+  const owners = { owners: state.owners, ownerByUrl };
+  return { spaces, space, tabs, pins: state.pins, owners, pulls: pullSpaces[space?.id] ? state.pulls : null };
 }
 
 function findFolder(node, title) {
@@ -161,7 +161,7 @@ $("recent").onmouseleave = () => refresh();
 
 async function render() {
   renderArchive();
-  const { spaces, space, tabs, pins, pulls } = await load();
+  const { spaces, space, tabs, pins, owners, pulls } = await load();
   $("spaces").replaceChildren(...spaceButtons(spaces, space?.id, selectSpace));
   $("spaces").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "nearest", block: "nearest" });
   $("current").textContent = space?.title ?? "";
@@ -194,7 +194,12 @@ async function render() {
   $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: inOrder(openPull), onClose: inOrder(closePull) }) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
   // 閉じると隣のタブが表示中になって先頭へ動くので、マウスが一覧の上にある間は並びを保つ。
-  const ordered = recentOrder(tabs.filter((tab) => !shown.has(tab.id)), $("recent").matches(":hover") ? recent : []);
+  // まだどの Space でも見ていないタブは、どの Space にも出して振り分けてもらう。
+  const mine = tabs.filter((tab) => {
+    const owner = ownerOf(tab, owners);
+    return !shown.has(tab.id) && (owner === space.id || !spaces.some((s) => s.id === owner));
+  });
+  const ordered = recentOrder(mine, $("recent").matches(":hover") ? recent : []);
   recent = ordered.map((tab) => tab.id);
   $("recent").replaceChildren(...recentList(ordered, {
     onOpen: inOrder((tab) => chrome.tabs.update(tab.id, { active: true })),

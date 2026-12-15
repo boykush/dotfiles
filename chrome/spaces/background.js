@@ -1,4 +1,5 @@
 import { DEFAULT_HOURS, addToArchive, planArchive } from "./archive.js";
+import { currentSpace, ownerOf, remember, spacesOf } from "./owners.js";
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
@@ -35,6 +36,49 @@ async function archive() {
 
 chrome.alarms.onAlarm.addListener(({ name }) => name === "archive" && archive());
 chrome.alarms.get("archive").then((alarm) => alarm || chrome.alarms.create("archive", { periodInMinutes: 15 }));
+
+// 続けて届いたイベントが同じ記録を読み書きして上書きし合わないよう、順に処理する。
+let queue = Promise.resolve();
+const inOrder = (action) => (...args) => { queue = queue.then(() => action(...args)).catch(console.error); };
+
+async function spaceOf(windowId) {
+  const key = `space:${windowId}`;
+  const [[root], state] = await Promise.all([chrome.bookmarks.getTree(), chrome.storage.session.get(key)]);
+  return currentSpace(spacesOf(root), state[key])?.id;
+}
+
+// 一度決まった持ち主は変えない。再起動で id が変わったタブは、URL で覚えていた持ち主に戻す。
+async function claim(tab, spaceId) {
+  const [{ owners }, { ownerByUrl }] = await Promise.all([
+    chrome.storage.session.get({ owners: {} }),
+    chrome.storage.local.get({ ownerByUrl: {} }),
+  ]);
+  if (owners[tab.id]) return;
+  const owner = ownerOf(tab, { owners, ownerByUrl }) ?? spaceId;
+  if (owner) await chrome.storage.session.set({ owners: { ...owners, [tab.id]: owner } });
+}
+
+// 裏で開いたリンクは、開いた元のタブと同じ Space に入れる。
+chrome.tabs.onCreated.addListener(inOrder(async (tab) => {
+  const { owners } = await chrome.storage.session.get({ owners: {} });
+  await claim(tab, owners[tab.openerTabId] ?? await spaceOf(tab.windowId));
+}));
+// この機能より前からあるタブは、最初に見た Space に入れる。
+chrome.tabs.onActivated.addListener(inOrder(async ({ tabId, windowId }) => {
+  await claim(await chrome.tabs.get(tabId), await spaceOf(windowId));
+}));
+chrome.tabs.onUpdated.addListener(inOrder(async (tabId, { url }) => {
+  if (!url) return;
+  const [{ owners }, { ownerByUrl }] = await Promise.all([
+    chrome.storage.session.get({ owners: {} }),
+    chrome.storage.local.get({ ownerByUrl: {} }),
+  ]);
+  if (owners[tabId]) await chrome.storage.local.set({ ownerByUrl: remember(ownerByUrl, url, owners[tabId]) });
+}));
+chrome.tabs.onRemoved.addListener(inOrder(async (tabId) => {
+  const { owners: { [tabId]: _, ...owners } } = await chrome.storage.session.get({ owners: {} });
+  await chrome.storage.session.set({ owners });
+}));
 
 // ページに頼ると chrome:// や Web Store で書けないので、拡張の見えない文書でコピーする。
 chrome.commands.onCommand.addListener(async (command, tab) => {
