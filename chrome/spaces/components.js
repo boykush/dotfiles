@@ -64,7 +64,7 @@ function pullRow({ url, title, ref, decision }, tabs, { onOpen, onClose }) {
     onOpen: () => onOpen(url),
     onClose: () => onClose(url),
   });
-  // Arc のように題名は折り返して読めるようにし、ref と印はその下の行に置く。
+  // 題名が ref と印に押されて短くならないよう、ref と印は下の行に置く。
   el.classList.add("pull");
   el.title = `${ref} ${title}`;
   const sub = Object.assign(document.createElement("span"), { className: "sub" });
