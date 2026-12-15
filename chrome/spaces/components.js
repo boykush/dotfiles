@@ -77,6 +77,17 @@ export function pullList(pulls, tabs, actions) {
   return list;
 }
 
+// Arc のサイドバーのように、見た順に並べる。全部出すと埋もれるので新しいものだけ。
+const RECENT = 20;
+export function recentList(tabs, { onOpen, onClose }) {
+  const recent = tabs.toSorted((a, b) => (Boolean(b.active) - Boolean(a.active)) || (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0)).slice(0, RECENT);
+  if (!recent.length) return [];
+  return [heading("最近のタブ"), ...recent.map((tab) => {
+    const url = tab.pendingUrl || tab.url || "";
+    return row(tab.title || url, url, tab, { onOpen: () => onOpen(tab), onClose: () => onClose(tab) });
+  })];
+}
+
 export function spaceButtons(spaces, currentId, onSelect) {
   return spaces.map(({ id, title }) => {
     const button = document.createElement("button");

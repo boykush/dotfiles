@@ -1,4 +1,4 @@
-import { archiveList, emojiButtons, hoursLabel, findPulls, graphemes, heading, isEmoji, pullList, row, spaceButtons, splitTitle } from "./components.js";
+import { archiveList, emojiButtons, hoursLabel, findPulls, graphemes, heading, isEmoji, pullList, recentList, row, spaceButtons, splitTitle } from "./components.js";
 import { DEFAULT_HOURS, HOURS } from "./archive.js";
 import { GITHUB, updatePulls } from "./github.js";
 import { planTidy } from "./tidy.js";
@@ -165,8 +165,10 @@ async function render() {
   if (!space) return;
   document.documentElement.style.setProperty("--hue", HUES[spaces.indexOf(space) % HUES.length]);
 
+  const shown = new Set();
   const pinRow = (bookmark) => {
     const open = findPins(bookmark, tabs, pins);
+    open.slice(0, 1).forEach((tab) => shown.add(tab.id));
     const tab = open.find((t) => t.active) ?? open[0];
     return row(bookmark.title, bookmark.url, tab, {
       onOpen: inOrder(() => openPin(bookmark)),
@@ -186,6 +188,10 @@ async function render() {
   $("favorites").replaceChildren(...(favorites ? list(favorites) : []));
   $("pulls").replaceChildren(...(pulls ? pullList(pulls, tabs, { onOpen: inOrder(openPull), onClose: inOrder(closePull) }) : []));
   $("pinned").replaceChildren(...(pinned ? list(pinned) : []), ...list({ children: rest }));
+  $("recent").replaceChildren(...recentList(tabs.filter((tab) => !shown.has(tab.id)), {
+    onOpen: inOrder((tab) => chrome.tabs.update(tab.id, { active: true })),
+    onClose: inOrder((tab) => chrome.tabs.remove(tab.id)),
+  }));
 }
 
 // 入力欄に続けて選んだときは、後から入れた絵文字だけを残す。
@@ -227,9 +233,9 @@ document.addEventListener("visibilitychange", () => refreshPulls(MINUTE));
 let queued;
 const refresh = () => { clearTimeout(queued); queued = setTimeout(render, 50); };
 
-for (const event of [chrome.tabs.onRemoved, chrome.tabs.onActivated, chrome.tabs.onAttached, chrome.tabs.onDetached,
+for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.onActivated, chrome.tabs.onAttached, chrome.tabs.onDetached,
   chrome.bookmarks.onCreated, chrome.bookmarks.onRemoved, chrome.bookmarks.onChanged,
   chrome.bookmarks.onMoved, chrome.storage.session.onChanged, chrome.storage.local.onChanged]) event.addListener(refresh);
-chrome.tabs.onUpdated.addListener((id, { url }) => url && refresh());
+chrome.tabs.onUpdated.addListener((id, { url, title }) => (url || title) && refresh());
 render();
 refreshPulls(MINUTE);
