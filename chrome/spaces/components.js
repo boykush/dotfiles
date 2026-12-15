@@ -64,16 +64,18 @@ function pullRow({ url, title, ref, decision }, tabs, { onOpen, onClose }) {
     onOpen: () => onOpen(url),
     onClose: () => onClose(url),
   });
-  const meta = document.createElement("span");
-  meta.className = "meta";
-  meta.textContent = ref;
+  // Arc のように題名は折り返して読めるようにし、ref と印はその下の行に置く。
+  el.classList.add("pull");
   el.title = `${ref} ${title}`;
-  el.querySelector(".title").after(meta);
+  const sub = Object.assign(document.createElement("span"), { className: "sub" });
   if (DECISIONS[decision]) {
     const [label, description] = DECISIONS[decision];
-    const badge = Object.assign(document.createElement("span"), { className: `badge ${decision}`, textContent: label, title: description });
-    meta.before(badge);
+    sub.append(Object.assign(document.createElement("span"), { className: `badge ${decision}`, textContent: label, title: description }));
   }
+  sub.append(Object.assign(document.createElement("span"), { className: "meta", textContent: ref }));
+  const lines = Object.assign(document.createElement("span"), { className: "lines" });
+  el.querySelector(".title").replaceWith(lines);
+  lines.append(Object.assign(document.createElement("span"), { className: "title", textContent: title }), sub);
   return el;
 }
 
