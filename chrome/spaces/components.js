@@ -41,6 +41,13 @@ export function row(title, url, tab, { onOpen, onClose }) {
 
 const text = (className, textContent) => Object.assign(document.createElement("div"), { className, textContent });
 export const heading = (content) => text("folder", content);
+
+// Arc のフォルダのように、見出しを押すと中身を畳む。
+function toggle(content, open, onToggle) {
+  const button = Object.assign(document.createElement("button"), { className: "folder toggle", textContent: content, onclick: onToggle });
+  button.setAttribute("aria-expanded", open);
+  return button;
+}
 const note = (content) => text("note", content);
 
 export const findPulls = (url, tabs) => tabs.filter((tab) => {
@@ -48,22 +55,42 @@ export const findPulls = (url, tabs) => tabs.filter((tab) => {
   return current.startsWith(url) && !/^\d/.test(current.slice(url.length));
 });
 
-function pullRow({ url, title, ref }, tabs, { onOpen, onClose }) {
+const DECISIONS = { approved: ["Approved", "承認済み"], changes: ["Changes", "修正を求められている"] };
+
+function pullRow({ url, title, ref, decision }, tabs, { onOpen, onClose }) {
   const open = findPulls(url, tabs);
   const tab = open.find((t) => t.active) ?? open[0];
   const el = row(title, url, tab, {
     onOpen: () => onOpen(url),
     onClose: () => onClose(url),
   });
-  const meta = document.createElement("span");
-  meta.className = "meta";
-  meta.textContent = ref;
+  // 題名が ref と印に押されて短くならないよう、ref と印は下の行に置く。
+  el.classList.add("pull");
   el.title = `${ref} ${title}`;
-  el.querySelector(".title").after(meta);
+  const sub = Object.assign(document.createElement("span"), { className: "sub" });
+  if (DECISIONS[decision]) {
+    const [label, description] = DECISIONS[decision];
+    sub.append(Object.assign(document.createElement("span"), { className: `badge ${decision}`, textContent: label, title: description }));
+  }
+  sub.append(Object.assign(document.createElement("span"), { className: "meta", textContent: ref }));
+  const lines = Object.assign(document.createElement("span"), { className: "lines" });
+  el.querySelector(".title").replaceWith(lines);
+  lines.append(Object.assign(document.createElement("span"), { className: "title", textContent: title }), sub);
   return el;
 }
 
-export function pullList(pulls, tabs, actions) {
+// ブックマークと見分けがつくよう、GitHub から取ってきた一覧だと見出しで示す。
+export const pullList = (pulls, tabs, actions) => [sectionTitle("GitHub", "https://github.com/"), ...pullItems(pulls, tabs, actions)];
+
+function sectionTitle(content, url) {
+  const el = text("section-title", content);
+  const icon = document.createElement("img");
+  icon.src = chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`);
+  el.prepend(icon);
+  return el;
+}
+
+function pullItems(pulls, tabs, actions) {
   if (!pulls.status) return [note("GitHub の PR を読み込み中…")];
   if (pulls.status === "login") {
     const url = "https://github.com/login";
@@ -71,8 +98,11 @@ export function pullList(pulls, tabs, actions) {
   }
   const failed = pulls.status === "error";
   // 0件でも見出しを出し、依頼がないのか表示が壊れているのかを見分けられるようにする。
-  const groups = [["レビュー依頼", pulls.review], ["自分の PR", pulls.mine]].filter(([, items]) => items.length || !failed);
-  const list = groups.flatMap(([name, items]) => [heading(`${name} ${items.length}`), ...items.map((item) => pullRow(item, tabs, actions))]);
+  const groups = [["review", "レビュー依頼", pulls.review], ["mine", "自分の PR", pulls.mine]].filter(([, , items]) => items.length || !failed);
+  const list = groups.flatMap(([key, name, items]) => {
+    const open = !actions.collapsed[key];
+    return [toggle(`${name} ${items.length}`, open, () => actions.onToggle(key)), ...(open ? items.map((item) => pullRow(item, tabs, actions)) : [])];
+  });
   if (failed) list.push(note("GitHub の PR を更新できませんでした"));
   return list;
 }

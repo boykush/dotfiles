@@ -1,6 +1,8 @@
 const ORIGIN = "https://github.com";
 export const GITHUB = { origins: [`${ORIGIN}/*`] };
 const QUERIES = { review: "review-requested:@me", mine: "author:@me" };
+// 一覧の応答にはレビューの結果がないので、自分の PR だけ結果ごとに検索し直して見分ける。
+const DECISIONS = { approved: "author:@me review:approved", changes: "author:@me review:changes_requested" };
 
 function pull(url, title) {
   const { origin, pathname } = new URL(url, ORIGIN);
@@ -36,9 +38,11 @@ export async function updatePulls() {
   const { pulls } = await chrome.storage.session.get({ pulls: {} });
   const at = Date.now();
   try {
-    const [review, mine] = await Promise.all([search(QUERIES.review), search(QUERIES.mine)]);
+    const [review, mine, ...decided] = await Promise.all([QUERIES.review, QUERIES.mine, ...Object.values(DECISIONS)].map(search));
     const status = review && mine ? "ok" : "login";
-    await chrome.storage.session.set({ pulls: { at, status, review: review ?? [], mine: mine ?? [] } });
+    const decisions = new Map(Object.keys(DECISIONS).flatMap((decision, i) => (decided[i] ?? []).map(({ url }) => [url, decision])));
+    const marked = (mine ?? []).map((pr) => ({ ...pr, decision: decisions.get(pr.url) }));
+    await chrome.storage.session.set({ pulls: { at, status, review: review ?? [], mine: marked } });
   } catch (error) {
     console.error(error);
     await chrome.storage.session.set({ pulls: { review: [], mine: [], ...pulls, at, status: "error" } });

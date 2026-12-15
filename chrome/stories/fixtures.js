@@ -32,7 +32,12 @@ export const pulls = {
   pulls: {
     status: "ok",
     review: [],
-    mine: [pull("dotfiles", 569, "パネルの操作で同じタブが増えないようにする"), pull("app", 12, "認証の期限切れを直す")],
+    // 承認された PR と、修正を求められた PR に印が付く。
+    mine: [
+      { ...pull("dotfiles", 569, "パネルの操作で同じタブが増えないようにする"), decision: "approved" },
+      { ...pull("app", 12, "認証の期限切れを直す"), decision: "changes" },
+      pull("app", 13, "長い題名の PR は1行で省略し、印と ref は下の行に出す。ログイン後に真っ白になる問題を、セッションの更新処理を見直して直す"),
+    ],
   },
 };
 
@@ -73,4 +78,16 @@ export const recentBySpace = {
   spaces: [space("a", "🛠️ Engineering", github, notion, figma), space("b", "🏠 私用", figma)],
   tabs: [...recent.tabs, tab(10, "週末の天気", "https://example.com/weather", 10), tab(11, "まだ見ていないタブ", "https://example.com/new", 1)],
   owners: { 1: "a", 2: "a", 3: "a", 4: "a", 5: "a", 6: "a", 7: "a", 8: "a", 9: "a", 10: "b" },
+};
+
+// 畳んだ見出しは件数だけを残す。PR が多くても、下の最近のタブが見える。
+export const collapsedPulls = {
+  ...recent,
+  pullSpaces: { a: true },
+  pullsCollapsed: { mine: true },
+  pulls: {
+    status: "ok",
+    review: [pull("app", 31, "検索結果を日付で絞る"), pull("app", 30, "ログの出力先を変える")],
+    mine: Array.from({ length: 12 }, (_, n) => pull("dotfiles", 610 + n, `自分の PR その${n + 1}`)),
+  },
 };
