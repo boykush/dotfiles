@@ -52,3 +52,15 @@ export const archived = {
     { url: "https://github.com/example/app/issues/42", title: "ログイン後に真っ白になる", at: hoursAgo(30) },
   ],
 };
+
+const minutesAgo = (minutes) => Date.now() - minutes * 60_000;
+const tab = (id, title, url, minutes) => ({ id, title, url, lastAccessed: minutesAgo(minutes) });
+export const recent = {
+  ...basic,
+  tabs: [
+    ...basic.tabs,
+    tab(3, "chrome.tabs | Chrome for Developers", "https://developer.chrome.com/docs/extensions/reference/api/tabs", 90),
+    tab(4, "ログイン後に真っ白になる", "https://github.com/example/app/issues/42", 5),
+    tab(5, "Sentry – Issues", "https://sentry.io/", 30),
+  ],
+};
