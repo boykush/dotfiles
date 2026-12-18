@@ -10,6 +10,6 @@
     "@storybook/html-vite": "11.0.3",
     "simple-icons": "16.40.0",
     "storybook": "11.0.3",
-    "vite": "8.4.2"
+    "vite": "8.4.4"
   }
 }
