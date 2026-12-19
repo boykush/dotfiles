@@ -1,7 +1,0 @@
-#!/bin/bash
-set -euo pipefail
-# ~/dotfiles が symlink でも、実体の場所からリポジトリを辿る。
-cd -P "$(dirname "$0")"
-cd ../../../chrome
-[[ node_modules/.package-lock.json -nt package-lock.json ]] || npm ci
-exec npm run storybook -- "$@"
