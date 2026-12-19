@@ -19,5 +19,5 @@
 "aqua:anthropics/claude-code" = "2.1.348"
 # aqua registry に無いので github backend。mise が release の artifact attestation と
 # SLSA provenance を検証して入れる。apm.yml から skill と MCP サーバーの定義を作る役。
-"github:microsoft/apm" = "0.41.0"
+"github:microsoft/apm" = "0.42.0"
 "aqua:tmux/tmux-builds" = "3.8"
