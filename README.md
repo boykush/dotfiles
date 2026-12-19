@@ -136,7 +136,6 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 
 - 宣言とぶつかる既存ファイルがあると止まる: 中身を確かめてから `--force-dotfiles` を付けて流し直す（退避せずに置き換える）
 - Chrome の見た目: Chrome の起動中に適用された分は終了時に消えるので、[Chrome](#chrome) の手順で適用し直す
-- Spaces パネルの `manifest.json` と `background.js`: `chrome://extensions` で再読み込みする
 
 各マシンは `./bin/mise bootstrap` の再実行で main に収束する。bootstrap は dotfiles ステップ直後に config をディスクから再読込するため、repos ステップが pull した変更のうち **symlink 先・copy 元ファイルの中身・`[bootstrap.settings.macos.defaults]`・`[tools]` は同じ run で反映**される。一方、再読込より前に評価される **`[bootstrap.packages]` と `[dotfiles]` のエントリ増減・block 本文は次の run 送り**になる。これらを含む変更を取り込むときは bootstrap を続けて2回流すか、先に `git pull` してから流す（checkout が既に main 先端なら lag は出ない）。収束の機械確認は `./bin/mise bootstrap status --missing`（CI と同じ検証）。
 
@@ -149,20 +148,8 @@ Codex にはまだ入れていない。`~/.codex/config.toml` の `[otel]` に�
 ログインごとにプロファイルを分け、宣言できない次の作業をプロファイルごとに1回行う。
 
 1. 右上のアイコンからプロファイルを追加し、Google アカウントでログインする
-2. `chrome://extensions` で「デベロッパー モード」をオンにし、「パッケージ化されていない拡張機能を読み込む」で `~/dotfiles/chrome/spaces` を選ぶ
+2. Spaces パネル（自作の拡張機能）を入れる。手順は [boykush/chrome-spaces](https://github.com/boykush/chrome-spaces) の README にある
 3. iCloud パスワードが追加されたと Chrome が知らせたら、有効にする
-
-### Spaces パネル
-
-`chrome/spaces` は、ブックマークバーのフォルダを Arc の Space のように切り替える自作の拡張機能。フォルダ1つが Space 1つになり、フォルダ名の先頭の絵文字（`📚 読書`）がパネル下端の切り替えアイコンになる。絵文字がなければ名前の1文字目を使う。パネルの上でトラックパッドを二本指で左右にスワイプすると、隣の Space に切り替わる。絵文字と名前は、パネル上部の Space 名を押して変えられる。同じ場所で「GitHub の PR を表示」をオンにした Space には、レビュー依頼と自分の PR が並ぶ（GitHub のログインを使うので、トークンは要らない）。中の `Favorites` は上のアイコン列に、`Pinned` は一覧に出る。`Pinned` の中にフォルダを作ると、その名前が見出しになって一覧を分けられる。ピンの追加や並べ替えはブックマークの編集で行う。
-
-パネル右上の 🧹 は Arc の Tidy にあたり、同じ URL のタブを1枚に減らし、ピン以外のタブをサイトごとのタブグループにまとめる（同じ名前のグループがあればそこへ足し、自分でグループに入れたタブには触れない）。閉じたタブは `Command+Shift+T` で戻せる。
-
-Arc の Archive と同じく、しばらく見ていないタブは自動で閉じる（初期値は12時間）。Space のピン、ブックマークにある URL、表示中・Chrome でピン留め・音が出ているタブは残す。閉じたタブはパネル右上の 🗄️ に新しい順に並び、押すと開き直せる。閉じるまでの時間も同じ場所で 12時間・1日・7日・30日から選ぶ。
-
-パネルはページ上の最初の操作で開く（`Control+S` でも開く）。更新を取り込んだら、`chrome://extensions` で拡張機能を再読み込みする。
-
-見た目を変えるときは `mise run chrome:storybook` で、仕様として守りたい見た目を確かめる。模擬データで動くので、ブックマークやタブには触らない。
 
 ## macOS 標準のキーボード・日本語入力設定
 
