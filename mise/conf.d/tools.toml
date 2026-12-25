@@ -16,7 +16,7 @@
 "aqua:dalance/procs" = "0.14.12"
 "aqua:cli/cli" = "2.108.0"
 "aqua:sxyazi/yazi" = "26.9.1"
-"aqua:anthropics/claude-code" = "2.1.354"
+"aqua:anthropics/claude-code" = "2.1.355"
 # aqua registry に無いので github backend。mise が release の artifact attestation と
 # SLSA provenance を検証して入れる。apm.yml から skill と MCP サーバーの定義を作る役。
 "github:microsoft/apm" = "0.42.0"
